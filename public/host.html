@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BUZZ Host</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body class="host-page">
+    <main class="host-shell">
+      <section class="host-panel">
+        <div class="host-topbar">
+          <div>
+            <p class="eyebrow">BUZZ</p>
+            <h1 data-i18n="hostTitle">Host screen</h1>
+            <p class="muted" data-i18n="hostSubtitle">Players connect by QR code from the same local network.</p>
+          </div>
+          <div class="language-switch" aria-label="Language">
+            <button id="langRu" type="button">RU</button>
+            <button id="langEn" type="button">ENG</button>
+          </div>
+        </div>
+
+        <div class="status-grid">
+          <div>
+            <span data-i18n="roundStat">Round</span>
+            <strong id="round">1</strong>
+          </div>
+          <div>
+            <span data-i18n="playersStat">Players</span>
+            <strong id="playerCount">0</strong>
+          </div>
+          <div>
+            <span data-i18n="buzzesStat">Buzzes</span>
+            <strong id="buzzCount">0</strong>
+          </div>
+        </div>
+
+        <div class="firewall-warning" data-i18n="firewallWarning">
+          Windows Firewall may ask for local network access. Allow Private networks so phones can connect.
+        </div>
+
+        <div class="host-actions">
+          <button id="resetButton" class="primary-button" type="button" data-i18n="resetRound">Reset round</button>
+          <label class="toggle-row" for="showTiming">
+            <input id="showTiming" type="checkbox" checked>
+            <span data-i18n="showTiming">Show timing</span>
+          </label>
+          <div class="hotkey-control">
+            <label for="resetHotkeyInput" data-i18n="globalResetHotkey">Global reset hotkey</label>
+            <div class="hotkey-row">
+              <input id="resetHotkeyInput" type="text" readonly value="F9">
+              <button id="saveHotkeyButton" class="secondary-button" type="button" data-i18n="save">Save</button>
+            </div>
+            <p id="hotkeyStatus" class="muted hotkey-note" data-i18n="hotkeyHint">
+              Click the field and press a key or combo. Works even when BUZZ is not focused.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="qr-panel">
+        <img id="qrCode" alt="QR code for players">
+        <div>
+          <h2 data-i18n="playerLinkTitle">Player link</h2>
+          <p id="playerUrl" class="link-text"></p>
+          <p id="lanInfo" class="muted"></p>
+        </div>
+      </section>
+
+      <section class="list-panel">
+        <h2 data-i18n="buzzOrderTitle">Buzz order</h2>
+        <ol id="buzzList" class="buzz-list"></ol>
+      </section>
+
+      <section class="list-panel">
+        <h2 data-i18n="playersTitle">Players</h2>
+        <ul id="playerList" class="player-list"></ul>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

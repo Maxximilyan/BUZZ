@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BUZZ Player</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body class="player-page">
+    <main class="player-shell">
+      <section id="joinView" class="mobile-panel">
+        <p class="eyebrow">BUZZ</p>
+        <h1 data-i18n="joinTitle">Join game</h1>
+        <form id="joinForm">
+          <label for="nameInput" data-i18n="playerNameLabel">Player name</label>
+          <input id="nameInput" name="name" maxlength="32" autocomplete="name" required>
+          <button class="primary-button" type="submit" data-i18n="join">Join</button>
+        </form>
+        <p class="muted" data-i18n="sameNetworkHint">Phone must be on the same local network as the host computer.</p>
+      </section>
+
+      <section id="buzzView" class="mobile-panel hidden">
+        <p class="eyebrow" id="playerName">Player</p>
+        <h1 id="roundLabel">Round 1</h1>
+        <button id="buzzButton" class="buzz-button" type="button">BUZZ</button>
+        <p id="buzzStatus" class="muted" data-i18n="ready">Press when you know the answer.</p>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

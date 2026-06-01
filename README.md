@@ -1,0 +1,146 @@
+# BUZZ
+
+BUZZ is a local Windows buzzer app for quiz games.
+
+The host runs the app on a Windows PC. Players connect from phones on the same LAN/Wi-Fi network, enter their names, and press BUZZ. The host sees the exact buzz order, and the transparent overlay shows the top 3 with timing.
+
+## Features
+
+- Host screen with QR code and player list.
+- Mobile-first player screen.
+- Transparent overlay window for OBS/projector use.
+- Top 3 overlay with first-player clock time and `+N ms` difference.
+- Exact host timing in UTC/GMT down to milliseconds.
+- Reset round without restarting the app.
+- Global reset hotkey, default `F9`, works even when BUZZ is not focused.
+- RU / ENG language switch.
+- Auto-reconnect for phones after browser minimize/lock.
+- Windows portable executable launcher via `electron-builder`.
+
+## Quick Start For Development
+
+Requirements:
+
+- Windows 10/11
+- Node.js LTS or newer
+- PC and phones on the same local network
+
+Commands:
+
+```bash
+npm install
+npm run dev
+```
+
+Dev mode opens two windows:
+
+- `BUZZ Host` - QR code, players, buzz order, settings.
+- `BUZZ Overlay` - transparent top-3 overlay.
+
+Important: Windows Firewall may ask for network permission. Allow access for **Private networks**, otherwise phones may not connect.
+
+## How To Play
+
+1. Start the app on the host PC.
+2. Scan the QR code from phones.
+3. Enter player names.
+4. Press `BUZZ` on phones.
+5. Check the order on Host screen.
+6. Check top 3 in Overlay.
+7. Press `Reset round` or the global reset hotkey for the next question.
+
+The host PC may be connected by Ethernet while phones use Wi-Fi. This is fine if both are on the same LAN. If VPN is enabled, the QR code may use the wrong IP; disable VPN or make sure the link uses a local address like `192.168.x.x`.
+
+## Build Windows Launcher
+
+```bash
+npm run build
+npm run package
+```
+
+The portable launcher is created in:
+
+```text
+release/
+```
+
+Expected file name:
+
+```text
+BUZZ-0.1.0-x64.exe
+```
+
+This `.exe` can be copied to another Windows PC and launched there. Node.js is not required on the target PC when using the packaged launcher.
+
+## Updating The App
+
+Current simple update flow:
+
+1. Change the code.
+2. Increase `version` in `package.json`, for example `0.1.0` to `0.1.1`.
+3. Run:
+
+```bash
+npm run package
+```
+
+4. Send the new `.exe` from `release/` to users.
+5. Users replace the old `.exe` with the new one.
+
+Later, auto-update can be added with `electron-updater` and GitHub Releases, but it is not included yet.
+
+## GitHub Workflow
+
+First-time setup on a new PC:
+
+```bash
+git clone <repo-url>
+cd BUZZ
+npm install
+npm run dev
+```
+
+Recommended commands after Git is installed:
+
+```bash
+git init
+git add .
+git commit -m "Initial BUZZ app"
+git branch -M main
+git remote add origin <repo-url>
+git push -u origin main
+```
+
+Replace `<repo-url>` with your GitHub repository URL.
+
+## Scripts
+
+```bash
+npm install
+npm run dev
+npm run build
+npm run package
+```
+
+## Architecture
+
+- Electron main process starts a local HTTP/WebSocket server.
+- Server listens on `0.0.0.0:3000` so phones can connect via LAN IP.
+- Static pages live in `public/`: Host, Player, Overlay.
+- QR code points to `http://<LAN-IP>:3000/player`.
+- WebSocket `/ws` syncs players, buzzes, reset round, reconnects, and overlay.
+- App config, including global reset hotkey, is stored in Electron user data.
+
+## Not Included Yet
+
+- Auth
+- Database
+- Cloud backend
+- Telegram
+- Vercel
+- Payments
+- Accounts
+- Game history
+- macOS/Linux support
+- Microsoft Store publishing
+- Auto-update

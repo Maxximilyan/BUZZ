@@ -2,15 +2,20 @@ import os from "node:os";
 
 export function getLanIp(): string {
   const interfaces = os.networkInterfaces();
-  const candidates: Array<{ name: string; address: string; score: number }> = [];
+  const candidates: Array<{ name: string; address: string; score: number }> =
+    [];
 
   for (const [name, entries] of Object.entries(interfaces)) {
     for (const entry of entries ?? []) {
-      if (entry.family === "IPv4" && !entry.internal && isUsableAddress(entry.address)) {
+      if (
+        entry.family === "IPv4" &&
+        !entry.internal &&
+        isUsableAddress(entry.address)
+      ) {
         candidates.push({
           name,
           address: entry.address,
-          score: scoreAddress(name, entry.address)
+          score: scoreAddress(name, entry.address),
         });
       }
     }
@@ -36,7 +41,11 @@ function scoreAddress(name: string, address: string): number {
     score += 60;
   }
 
-  if (adapterName.includes("ethernet") || adapterName.includes("wi-fi") || adapterName.includes("wifi")) {
+  if (
+    adapterName.includes("ethernet") ||
+    adapterName.includes("wi-fi") ||
+    adapterName.includes("wifi")
+  ) {
     score += 30;
   }
 

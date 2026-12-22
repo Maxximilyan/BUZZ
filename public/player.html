@@ -1,32 +1,63 @@
 <!doctype html>
 <html lang="ru">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>BUZZ Player</title>
-    <link rel="stylesheet" href="/styles.css">
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#101115" />
+    <title>BUZZ player</title>
+    <link rel="stylesheet" href="/styles.css" />
   </head>
-  <body class="player-page">
-    <main class="player-shell">
-      <section id="joinView" class="mobile-panel">
-        <p class="eyebrow">BUZZ</p>
-        <h1 data-i18n="joinTitle">Join game</h1>
+  <body class="player">
+    <header>
+      <span class="brand"
+        ><svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M14 1h15L18 13h10L5 32l7-15H3Z" /></svg
+        >BUZZ</span
+      ><span id="connection" role="status"></span
+      ><button id="language" aria-label="Русский / English">EN</button>
+    </header>
+    <main>
+      <section id="joinView">
+        <h1 data-t="join"></h1>
         <form id="joinForm">
-          <label for="nameInput" data-i18n="playerNameLabel">Player name</label>
-          <input id="nameInput" name="name" maxlength="32" autocomplete="name" required>
-          <button class="primary-button" type="submit" data-i18n="join">Join</button>
+          <label for="nameInput" data-t="name"></label
+          ><input
+            id="nameInput"
+            autocomplete="nickname"
+            enterkeyhint="go"
+            maxlength="32"
+            required
+          />
+          <fieldset>
+            <legend data-t="avatar"></legend>
+            <div id="emojis"></div>
+          </fieldset>
+          <fieldset>
+            <legend data-t="sound"></legend>
+            <div id="sounds"></div>
+            <p id="listenHint" data-t="listen"></p>
+          </fieldset>
+          <button class="primary" id="enter" disabled data-t="enter"></button>
         </form>
-        <p class="muted" data-i18n="sameNetworkHint">Phone must be on the same local network as the host computer.</p>
       </section>
-
-      <section id="buzzView" class="mobile-panel hidden">
-        <p class="eyebrow" id="playerName">Player</p>
-        <h1 id="roundLabel">Round 1</h1>
-        <button id="buzzButton" class="buzz-button" type="button">BUZZ</button>
-        <p id="buzzStatus" class="muted" data-i18n="ready">Press when you know the answer.</p>
+      <section id="buzzView" hidden>
+        <div>
+          <p id="playerName"></p>
+          <h1><span data-t="round"></span> <b id="round"></b></h1>
+        </div>
+        <button id="buzzButton" disabled>
+          <span class="brand"
+            ><svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M14 1h15L18 13h10L5 32l7-15H3Z" /></svg
+            >BUZZ</span
+          >
+        </button>
+        <p id="buzzStatus" role="status"></p>
       </section>
     </main>
-
     <script src="/app.js"></script>
   </body>
 </html>

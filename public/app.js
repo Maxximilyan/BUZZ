@@ -1,559 +1,488 @@
-(function () {
-  const path = window.location.pathname;
-  const translations = {
-    ru: {
-      accepted: "\u041d\u0430\u0436\u0430\u0442\u0438\u0435 \u043f\u0440\u0438\u043d\u044f\u0442\u043e. \u0416\u0434\u0438\u0442\u0435 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0440\u0430\u0443\u043d\u0434.",
-      ready: "\u0416\u043c\u0438\u0442\u0435, \u043a\u043e\u0433\u0434\u0430 \u0437\u043d\u0430\u0435\u0442\u0435 \u043e\u0442\u0432\u0435\u0442.",
-      reconnecting: "\u0421\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u0435 \u0432\u043e\u0441\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u0435\u0442\u0441\u044f...",
-      offlineTap: "\u0421\u0432\u044f\u0437\u044c \u0435\u0449\u0435 \u043d\u0435 \u0432\u0435\u0440\u043d\u0443\u043b\u0430\u0441\u044c. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u0435\u0449\u0435 \u0440\u0430\u0437 \u043f\u043e\u0441\u043b\u0435 \u043f\u0435\u0440\u0435\u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f.",
-      round: "\u0420\u0430\u0443\u043d\u0434",
-      nobody: "\u041f\u043e\u043a\u0430 \u043d\u0438\u043a\u0442\u043e \u043d\u0435 \u043d\u0430\u0436\u0430\u043b.",
-      noPlayers: "\u0418\u0433\u0440\u043e\u043a\u0438 \u0435\u0449\u0435 \u043d\u0435 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0438\u043b\u0438\u0441\u044c.",
-      hostTitle: "\u042d\u043a\u0440\u0430\u043d \u0432\u0435\u0434\u0443\u0449\u0435\u0433\u043e",
-      hostSubtitle: "\u0418\u0433\u0440\u043e\u043a\u0438 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0430\u044e\u0442\u0441\u044f \u043f\u043e QR-\u043a\u043e\u0434\u0443 \u0438\u0437 \u0442\u043e\u0439 \u0436\u0435 \u043b\u043e\u043a\u0430\u043b\u044c\u043d\u043e\u0439 \u0441\u0435\u0442\u0438.",
-      roundStat: "\u0420\u0430\u0443\u043d\u0434",
-      playersStat: "\u0418\u0433\u0440\u043e\u043a\u0438",
-      buzzesStat: "\u041d\u0430\u0436\u0430\u0442\u0438\u044f",
-      firewallWarning: "Windows Firewall \u043c\u043e\u0436\u0435\u0442 \u043f\u043e\u043f\u0440\u043e\u0441\u0438\u0442\u044c \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u043d\u0430 \u0434\u043e\u0441\u0442\u0443\u043f \u043a \u043b\u043e\u043a\u0430\u043b\u044c\u043d\u043e\u0439 \u0441\u0435\u0442\u0438. \u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u0435 Private networks, \u0447\u0442\u043e\u0431\u044b \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u044b \u0441\u043c\u043e\u0433\u043b\u0438 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0438\u0442\u044c\u0441\u044f.",
-      resetRound: "\u0421\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0440\u0430\u0443\u043d\u0434",
-      showTiming: "\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u0442\u0430\u0439\u043c\u0438\u043d\u0433",
-      globalResetHotkey: "\u0413\u043b\u043e\u0431\u0430\u043b\u044c\u043d\u0430\u044f \u043a\u043b\u0430\u0432\u0438\u0448\u0430 \u0441\u0431\u0440\u043e\u0441\u0430",
-      save: "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c",
-      hotkeyHint: "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043f\u043e\u043b\u0435 \u0438 \u0432\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u043a\u043b\u0430\u0432\u0438\u0448\u0443 \u0438\u043b\u0438 \u043a\u043e\u043c\u0431\u0438\u043d\u0430\u0446\u0438\u044e. \u0420\u0430\u0431\u043e\u0442\u0430\u0435\u0442, \u0434\u0430\u0436\u0435 \u043a\u043e\u0433\u0434\u0430 BUZZ \u043d\u0435 \u0432 \u0444\u043e\u043a\u0443\u0441\u0435.",
-      playerLinkTitle: "\u0421\u0441\u044b\u043b\u043a\u0430 \u0434\u043b\u044f \u0438\u0433\u0440\u043e\u043a\u043e\u0432",
-      buzzOrderTitle: "\u041f\u043e\u0440\u044f\u0434\u043e\u043a \u043d\u0430\u0436\u0430\u0442\u0438\u0439",
-      playersTitle: "\u0418\u0433\u0440\u043e\u043a\u0438",
-      joinTitle: "\u0412\u043e\u0439\u0442\u0438 \u0432 \u0438\u0433\u0440\u0443",
-      playerNameLabel: "\u0418\u043c\u044f \u0438\u0433\u0440\u043e\u043a\u0430",
-      join: "\u0412\u043e\u0439\u0442\u0438",
-      sameNetworkHint: "\u0422\u0435\u043b\u0435\u0444\u043e\u043d \u0434\u043e\u043b\u0436\u0435\u043d \u0431\u044b\u0442\u044c \u0432 \u0442\u043e\u0439 \u0436\u0435 \u043b\u043e\u043a\u0430\u043b\u044c\u043d\u043e\u0439 \u0441\u0435\u0442\u0438, \u0447\u0442\u043e \u0438 \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440 \u0432\u0435\u0434\u0443\u0449\u0435\u0433\u043e.",
-      hotkeyChoose: "\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0432\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u043a\u043b\u0430\u0432\u0438\u0448\u0443.",
-      hotkeyPressToUse: "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 Save, \u0447\u0442\u043e\u0431\u044b \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u044d\u0442\u0443 \u043a\u043b\u0430\u0432\u0438\u0448\u0443.",
-      hotkeyPressCombo: "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0443\u0436\u043d\u0443\u044e \u043a\u043b\u0430\u0432\u0438\u0448\u0443 \u0438\u043b\u0438 \u043a\u043e\u043c\u0431\u0438\u043d\u0430\u0446\u0438\u044e.",
-      hotkeySaved: "\u0413\u043e\u0440\u044f\u0447\u0430\u044f \u043a\u043b\u0430\u0432\u0438\u0448\u0430 \u0441\u0431\u0440\u043e\u0441\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0430:",
-      hotkeySaveFailed: "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043a\u043b\u0430\u0432\u0438\u0448\u0443."
-    },
-    en: {
-      accepted: "Buzz accepted. Wait for the next round.",
-      ready: "Press when you know the answer.",
-      reconnecting: "Reconnecting...",
-      offlineTap: "Connection is not back yet. Press again after reconnect.",
-      round: "Round",
-      nobody: "Nobody has buzzed yet.",
-      noPlayers: "No players connected yet.",
-      hostTitle: "Host screen",
-      hostSubtitle: "Players connect by QR code from the same local network.",
-      roundStat: "Round",
-      playersStat: "Players",
-      buzzesStat: "Buzzes",
-      firewallWarning: "Windows Firewall may ask for local network access. Allow Private networks so phones can connect.",
-      resetRound: "Reset round",
-      showTiming: "Show timing",
-      globalResetHotkey: "Global reset hotkey",
-      save: "Save",
-      hotkeyHint: "Click the field and press a key or combo. Works even when BUZZ is not focused.",
-      playerLinkTitle: "Player link",
-      buzzOrderTitle: "Buzz order",
-      playersTitle: "Players",
-      joinTitle: "Join game",
-      playerNameLabel: "Player name",
-      join: "Join",
-      sameNetworkHint: "Phone must be on the same local network as the host computer.",
-      hotkeyChoose: "Choose a hotkey first.",
-      hotkeyPressToUse: "Press Save to use this global reset hotkey.",
-      hotkeyPressCombo: "Press the key or combo you want to use for reset.",
-      hotkeySaved: "Global reset hotkey saved:",
-      hotkeySaveFailed: "Could not save hotkey."
+"use strict";
+const role = document.body.className;
+const $ = (id) => document.getElementById(id);
+const words = {
+  overlay: ["Оверлей", "Overlay"],
+  round: ["Раунд", "Round"],
+  settings: ["Настройки", "Settings"],
+  next: ["Новый раунд", "Next round"],
+  time: ["Время", "Timing"],
+  order: ["Порядок нажатий", "Buzz order"],
+  wait: ["Ждём нажатий", "Waiting for buzzes"],
+  hint: ["Здесь появятся результаты раунда", "Round results will appear here"],
+  invite: ["Вход в игру", "Join game"],
+  scan: [
+    "Сканируйте QR-код в той же сети Wi-Fi",
+    "Scan the QR code on the same Wi-Fi network",
+  ],
+  players: ["Игроки", "Players"],
+  none: ["Пока никто не подключился", "No players yet"],
+  keyHint: [
+    "Выберите поле и нажмите сочетание клавиш для нового раунда. Оно работает и в других окнах.",
+    "Select the field and press a shortcut for the next round. It works even outside BUZZ.",
+  ],
+  help: [
+    "Телефоны не подключаются? Проверьте общую сеть Wi-Fi, VPN и доступ BUZZ к частным сетям в брандмауэре Windows.",
+    "Can't connect? Check Wi-Fi, VPN and private network permissions in Windows Firewall.",
+  ],
+  save: ["Сохранить", "Save"],
+  failed: [
+    "Не удалось сохранить. Попробуйте другую клавишу.",
+    "Unable to save. Try another shortcut.",
+  ],
+  saved: ["Сохранено", "Saved"],
+  copied: ["Скопировано", "Copied"],
+  join: ["Вход в игру", "Join game"],
+  name: ["Ник", "Nickname"],
+  avatar: ["Эмодзи", "Emoji"],
+  sound: ["Звук первого места", "First-place sound"],
+  noPreview: ["Предпрослушивание недоступно", "Preview unavailable"],
+  listen: ["Нажмите на звук, чтобы послушать", "Tap a sound to preview it"],
+  bell: ["Звонок", "Bell"],
+  arcade: ["Аркада", "Arcade"],
+  laser: ["Лазер", "Laser"],
+  drum: ["Барабан", "Drum"],
+  magic: ["Магия", "Magic"],
+  horn: ["Фанфары", "Fanfare"],
+  enter: ["Войти в игру", "Join game"],
+  ready: ["Знаете ответ? Нажмите кнопку", "Know the answer? Tap the button"],
+  pending: ["Отправляем…", "Sending…"],
+  accepted: ["Принято · Место ", "Accepted · Place "],
+  online: ["В сети", "Online"],
+  offline: ["Нет связи", "Offline"],
+  connecting: ["Подключение…", "Connecting…"],
+  ms: ["мс", "ms"],
+};
+const tracks = new Map();
+let activeCue;
+function track(id) {
+  if (!tracks.has(id)) tracks.set(id, new Audio("/sounds/" + id + ".wav"));
+  return tracks.get(id);
+}
+function playCue(id) {
+  try {
+    activeCue?.pause();
+    const cue = (activeCue = track(id));
+    cue.currentTime = 0;
+    cue.play().catch((error) => {
+      if (error.name !== "AbortError" && cue === activeCue && $("listenHint"))
+        $("listenHint").textContent = t("noPreview");
+    });
+  } catch {
+    if ($("listenHint")) $("listenHint").textContent = t("noPreview");
+  }
+}
+function read(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function store(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+}
+let en = read("buzzLanguage") === "en";
+const t = (k) => words[k][Number(en)];
+let socket,
+  retry,
+  watchdog,
+  state,
+  connected = false,
+  pending = false;
+let token = role === "player" ? read("buzzToken") : null;
+function language() {
+  document.documentElement.lang = en ? "en" : "ru";
+  document
+    .querySelectorAll("[data-t]")
+    .forEach((el) => (el.textContent = t(el.dataset.t)));
+  if ($("language")) $("language").textContent = en ? "RU" : "EN";
+  render();
+}
+if ($("language"))
+  $("language").onclick = () => {
+    en = !en;
+    store("buzzLanguage", en ? "en" : "ru");
+    language();
+  };
+function send(message) {
+  if (socket?.readyState !== WebSocket.OPEN) return false;
+  socket.send(JSON.stringify(message));
+  return true;
+}
+function disconnect() {
+  clearTimeout(watchdog);
+  clearTimeout(retry);
+  const previous = socket;
+  socket = null;
+  previous?.close();
+  connected = false;
+  pending = false;
+  render();
+  retry = setTimeout(connect, 900);
+}
+function deadline(ms) {
+  clearTimeout(watchdog);
+  watchdog = setTimeout(disconnect, ms);
+}
+function connect() {
+  clearTimeout(retry);
+  const ws = (socket = new WebSocket("ws://" + location.host + "/ws"));
+  deadline(6000);
+  ws.onopen = () => {
+    if (ws === socket) send({ type: "hello", role, token });
+  };
+  ws.onmessage = (e) => {
+    if (ws !== socket) return;
+    const msg = JSON.parse(e.data);
+    if (!pending || msg.type === "state") deadline(16000);
+    if (msg.type === "joined") {
+      token = msg.token;
+      store("buzzToken", token);
+    }
+    if (msg.type === "state") {
+      state = msg;
+      connected = true;
+      pending = false;
+      if (role === "player" && !state.name && token) {
+        token = null;
+        store("buzzToken", "");
+      }
+      render();
     }
   };
-
-  const state = {
-    info: null,
-    socket: null,
-    reconnectTimer: null,
-    connected: false,
-    language: localStorage.getItem("buzzLanguage") || "ru",
-    showTiming: localStorage.getItem("buzzShowTiming") !== "false",
-    lastAppState: null,
-    playerId: localStorage.getItem("buzzPlayerId"),
-    playerName: localStorage.getItem("buzzPlayerName")
+  ws.onclose = ws.onerror = () => {
+    if (socket === ws) disconnect();
   };
-
-  applyLanguage();
-  connect();
-
-  if (path === "/host" || path === "/") {
-    setupHost();
+}
+function check() {
+  if (document.hidden) {
+    if (connected && !pending) clearTimeout(watchdog);
+    return;
   }
-
-  if (path === "/player") {
-    setupPlayer();
+  if (socket?.readyState === WebSocket.CONNECTING) return;
+  if (!socket || socket.readyState !== WebSocket.OPEN) {
+    connect();
+    return;
   }
+  send({ type: "ping" });
+  deadline(4000);
+}
+setInterval(() => {
+  if (connected && !document.hidden) send({ type: "ping" });
+}, 6000);
+document.addEventListener("visibilitychange", check);
+window.addEventListener("online", check);
+window.addEventListener("pageshow", check);
 
-  if (path === "/overlay") {
-    setupOverlay();
-  }
-
-  window.addEventListener("focus", ensureConnected);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
-      ensureConnected();
-    }
-  });
-
-  function connect() {
-    if (state.socket && (state.socket.readyState === WebSocket.OPEN || state.socket.readyState === WebSocket.CONNECTING)) {
-      return;
-    }
-
-    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-    state.socket = new WebSocket(`${protocol}://${window.location.host}/ws`);
-
-    state.socket.addEventListener("open", () => {
-      state.connected = true;
-      const hello = { type: "hello", role: getRole() };
-      if (path === "/player" && state.playerId) {
-        hello.playerId = state.playerId;
+function element(tag, text, cls = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = cls;
+  return el;
+}
+function profileChoices({ emojis, sounds }) {
+  if ($("emojis").childElementCount) return;
+  for (const [field, values] of [
+    ["emoji", emojis],
+    ["sound", sounds],
+  ]) {
+    const group = $(field + "s");
+    const saved = read("buzz-" + field);
+    const selected = values.includes(saved) ? saved : values[0];
+    for (const value of values) {
+      const label = element("label", "");
+      const radio = element("input", "");
+      radio.type = "radio";
+      radio.name = field;
+      radio.value = value;
+      radio.checked = value === selected;
+      const text = element("span", value);
+      if (field === "sound") {
+        text.dataset.t = value;
+        text.textContent = t(value);
+        radio.onclick = () => playCue(value);
       }
-      send(hello);
-      updatePlayerConnectionUi();
-    });
-
-    state.socket.addEventListener("message", (event) => {
-      const message = JSON.parse(event.data);
-
-      if (message.type === "joined" || message.type === "resumed") {
-        state.playerId = message.playerId;
-        state.playerName = message.playerName;
-        localStorage.setItem("buzzPlayerId", message.playerId);
-        localStorage.setItem("buzzPlayerName", message.playerName);
-        showBuzzView(message.playerName);
-      }
-
-      if (message.type === "resumeFailed") {
-        clearSavedPlayer();
-        showJoinView();
-      }
-
-      if (message.type === "state") {
-        state.lastAppState = message.state;
-        render(message.state);
-      }
-    });
-
-    state.socket.addEventListener("close", () => {
-      state.connected = false;
-      updatePlayerConnectionUi();
-      scheduleReconnect();
-    });
-
-    state.socket.addEventListener("error", () => {
-      state.connected = false;
-      updatePlayerConnectionUi();
-    });
-  }
-
-  function scheduleReconnect() {
-    window.clearTimeout(state.reconnectTimer);
-    state.reconnectTimer = window.setTimeout(connect, 800);
-  }
-
-  function ensureConnected() {
-    if (!state.socket || state.socket.readyState === WebSocket.CLOSED || state.socket.readyState === WebSocket.CLOSING) {
-      connect();
+      label.append(radio, text);
+      group.append(label);
     }
   }
-
-  function setupHost() {
-    setupLanguageSwitch();
-
-    fetch("/api/info")
-      .then((response) => response.json())
-      .then((info) => {
-        state.info = info;
-        setText("playerUrl", info.playerUrl);
-        setText("lanInfo", `Server: ${info.lanIp}:${info.port}`);
-        setHotkeyInput(info.resetHotkey);
-        const qrCode = document.getElementById("qrCode");
-        if (qrCode) {
-          qrCode.src = info.qrDataUrl;
+}
+function render() {
+  if ($("connection")) {
+    $("connection").textContent = t(connected ? "online" : "connecting");
+    $("connection").classList.toggle("on", connected);
+  }
+  if ($("round")) $("round").textContent = state?.round || 1;
+  if (role === "player") {
+    if (state?.choices) profileChoices(state.choices);
+    const joined = !!state?.name;
+    $("joinView").hidden = joined;
+    $("buzzView").hidden = !joined;
+    $("enter").disabled = !connected || pending || !$("nameInput").value.trim();
+    $("playerName").textContent = joined ? state.emoji + " " + state.name : "";
+    $("buzzButton").disabled =
+      !connected || pending || !!state?.rank || !joined;
+    $("buzzButton").classList.toggle("done", !!state?.rank);
+    $("buzzStatus").textContent = !connected
+      ? t("connecting")
+      : state?.rank
+        ? t("accepted") + state.rank
+        : t(pending ? "pending" : "ready");
+    return;
+  }
+  if (role === "host") $("resetButton").disabled = !connected || pending;
+  if (!state) return;
+  const host = role === "host";
+  const list = $("buzzList");
+  if (!host && !connected) {
+    list.replaceChildren();
+    return;
+  }
+  list.replaceChildren(
+    ...state.buzzes.map((buzz, i) => {
+      const li = element("li", "");
+      li.append(
+        element("b", i + 1),
+        element("strong", buzz.emoji + " " + buzz.playerName),
+      );
+      if (!host || $("showTiming").checked) {
+        const clock = new Date(buzz.at).toISOString();
+        if (host || !i) {
+          const time = element(
+            "time",
+            clock.slice(11, 23) + (host ? " UTC" : ""),
+          );
+          time.title = clock;
+          li.append(time);
         }
-    });
-
-    document.getElementById("resetButton")?.addEventListener("click", () => {
-      resetRound();
-    });
-
-    setupHotkeyControl();
-
-    const showTiming = document.getElementById("showTiming");
-    if (showTiming) {
-      showTiming.checked = state.showTiming;
-      showTiming.addEventListener("change", () => {
-        state.showTiming = showTiming.checked;
-        localStorage.setItem("buzzShowTiming", String(state.showTiming));
-        rerenderLastState();
-      });
-    }
-
-  }
-
-  function setupLanguageSwitch() {
-    document.getElementById("langRu")?.addEventListener("click", () => setLanguage("ru"));
-    document.getElementById("langEn")?.addEventListener("click", () => setLanguage("en"));
-  }
-
-  function setLanguage(language) {
-    state.language = language;
-    localStorage.setItem("buzzLanguage", language);
-    applyLanguage();
-    rerenderLastState();
-  }
-
-  function applyLanguage() {
-    document.documentElement.lang = state.language;
-
-    document.querySelectorAll("[data-i18n]").forEach((element) => {
-      const key = element.getAttribute("data-i18n");
-      if (key) {
-        element.textContent = t(key);
+        if (i) li.append(element("small", "+" + buzz.delta + " " + t("ms")));
       }
-    });
-
-    document.getElementById("langRu")?.classList.toggle("active", state.language === "ru");
-    document.getElementById("langEn")?.classList.toggle("active", state.language === "en");
+      return li;
+    }),
+  );
+  if (!host) return;
+  $("buzzCount").textContent = state.buzzes.length;
+  $("empty").hidden = !!state.buzzes.length;
+  $("playerCount").textContent =
+    state.players.filter((p) => p.connected).length +
+    " / " +
+    state.players.length;
+  $("noPlayers").hidden = !!state.players.length;
+  $("playerList").replaceChildren(
+    ...state.players.map((p) => {
+      const li = element("li", "");
+      li.append(
+        element("strong", p.emoji + " " + p.name),
+        element(
+          "small",
+          t(p.connected ? "online" : "offline"),
+          p.connected ? "on" : "",
+        ),
+      );
+      return li;
+    }),
+  );
+}
+function action(msg) {
+  if (!connected || pending) return;
+  if (!send({ ...msg, round: state.round })) {
+    disconnect();
+    return;
   }
-
-  function t(key) {
-    return translations[state.language]?.[key] ?? translations.en[key] ?? key;
-  }
-
-  function setupHotkeyControl() {
-    const input = document.getElementById("resetHotkeyInput");
-    const saveButton = document.getElementById("saveHotkeyButton");
-
-    input?.addEventListener("keydown", (event) => {
-      event.preventDefault();
-      const accelerator = eventToAccelerator(event);
-      if (accelerator) {
-        input.value = accelerator;
-        setText("hotkeyStatus", t("hotkeyPressToUse"));
-      }
-    });
-
-    input?.addEventListener("focus", () => {
-      setText("hotkeyStatus", t("hotkeyPressCombo"));
-    });
-
-    saveButton?.addEventListener("click", () => {
-      const resetHotkey = input?.value?.trim();
-      if (!resetHotkey) {
-        setText("hotkeyStatus", t("hotkeyChoose"));
+  pending = true;
+  deadline(3500);
+  render();
+}
+if (role === "player") {
+  $("nameInput").value = read("buzzPlayerName") || "";
+  $("nameInput").oninput = render;
+  $("joinForm").onsubmit = (e) => {
+    e.preventDefault();
+    const name = $("nameInput").value.trim();
+    if (!name) return;
+    store("buzzPlayerName", name);
+    $("nameInput").blur();
+    const { emoji, sound } = Object.fromEntries(new FormData(e.currentTarget));
+    store("buzz-emoji", emoji);
+    store("buzz-sound", sound);
+    activeCue?.pause();
+    action({ type: "join", name, emoji, sound });
+  };
+  const buzz = $("buzzButton");
+  buzz.onpointerdown = (e) => {
+    if (e.isPrimary && e.button === 0 && !buzz.disabled)
+      action({ type: "buzz" });
+  };
+  buzz.onclick = (e) => {
+    if (e.detail && window.PointerEvent) return;
+    if (!state?.rank) action({ type: "buzz" });
+  };
+}
+if (role === "host") {
+  window.buzzDesktop?.onWinner(playCue);
+  $("showTiming").checked = read("buzzShowTiming") !== "false";
+  $("showTiming").onchange = (e) => {
+    store("buzzShowTiming", e.target.checked);
+    render();
+  };
+  $("resetButton").onclick = () => action({ type: "reset" });
+  if (window.buzzDesktop) {
+    window.buzzDesktop.onOverlay((open) =>
+      $("overlayToggle").setAttribute("aria-pressed", String(open)),
+    );
+    $("overlayToggle").onclick = () => window.buzzDesktop.toggle();
+  } else {
+    let overlay;
+    $("overlayToggle").onclick = () => {
+      if (overlay && !overlay.closed) {
+        overlay.close();
         return;
       }
-
-      fetch("/api/settings/hotkey", {
+      overlay = window.open(
+        "/overlay",
+        "BUZZOverlay",
+        "popup,width=420,height=240",
+      );
+      if (!overlay) return;
+      $("overlayToggle").setAttribute("aria-pressed", "true");
+      const timer = setInterval(() => {
+        if (!overlay.closed) return;
+        clearInterval(timer);
+        $("overlayToggle").setAttribute("aria-pressed", "false");
+      }, 500);
+    };
+  }
+  $("settings").onclick = () => $("prefs").showModal();
+  $("expand").onclick = () => $("zoom").showModal();
+  document
+    .querySelectorAll(".close")
+    .forEach((el) => (el.onclick = () => el.closest("dialog").close()));
+  async function info() {
+    try {
+      const data = await (await fetch("/api/info")).json();
+      if (window.buzzDesktop) data.sounds.forEach(track);
+      $("address").textContent = data.playerUrl;
+      $("playerUrl").textContent = data.playerUrl.replace("http://", "");
+      $("big").src = $("qrCode").src = data.qrDataUrl;
+      $("shortcut").textContent = $("key").value = data.resetHotkey;
+      if (!data.resetHotkey) $("shortcut").textContent = "!";
+      let timer;
+      $("copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(data.playerUrl);
+          $("playerUrl").textContent = t("copied");
+          clearTimeout(timer);
+          timer = setTimeout(
+            () =>
+              ($("playerUrl").textContent = data.playerUrl.replace(
+                "http://",
+                "",
+              )),
+            1500,
+          );
+        } catch {
+          $("zoom").showModal();
+        }
+      };
+    } catch {
+      setTimeout(info, 2000);
+    }
+  }
+  info();
+  $("key").onkeydown = (e) => {
+    if (e.key === "Tab" || e.key === "Escape") return;
+    e.preventDefault();
+    const key = eventToAccelerator(e);
+    if (key) {
+      $("key").value = key;
+      $("notice").textContent = "";
+    }
+  };
+  $("save").onclick = async () => {
+    try {
+      const response = await fetch("/api/settings/hotkey", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resetHotkey })
-      })
-        .then((response) => response.json().then((body) => ({ ok: response.ok, body })))
-        .then(({ ok, body }) => {
-          setHotkeyInput(body.resetHotkey);
-          setText("hotkeyStatus", ok ? `${t("hotkeySaved")} ${body.resetHotkey}` : body.message);
-        })
-        .catch(() => {
-          setText("hotkeyStatus", t("hotkeySaveFailed"));
-        });
-    });
+        body: JSON.stringify({ resetHotkey: $("key").value }),
+      });
+      if (!response.ok) throw Error();
+      $("shortcut").textContent = (await response.json()).resetHotkey;
+      $("notice").textContent = t("saved");
+    } catch {
+      $("notice").textContent = t("failed");
+    }
+  };
+}
+language();
+connect();
+function eventToAccelerator(event) {
+  const key = normalizeAcceleratorKey(event);
+  if (!key) {
+    return "";
   }
 
-  function setupPlayer() {
-    const joinForm = document.getElementById("joinForm");
-    const nameInput = document.getElementById("nameInput");
+  const parts = [];
+  if (event.ctrlKey || event.metaKey) {
+    parts.push("CommandOrControl");
+  }
+  if (event.altKey) {
+    parts.push("Alt");
+  }
+  if (event.shiftKey) {
+    parts.push("Shift");
+  }
+  parts.push(key);
+  return parts.join("+");
+}
 
-    if (state.playerName) {
-      nameInput.value = state.playerName;
-      showBuzzView(state.playerName);
-      setText("buzzStatus", t("reconnecting"));
-    }
+function normalizeAcceleratorKey(event) {
+  const code = event.code || "";
+  const key = event.key || "";
 
-    joinForm?.addEventListener("submit", (event) => {
-      event.preventDefault();
-      send({ type: "join", name: nameInput.value });
-    });
-
-    document.getElementById("buzzButton")?.addEventListener("click", () => {
-      if (!state.connected || state.socket?.readyState !== WebSocket.OPEN) {
-        setText("buzzStatus", t("offlineTap"));
-        ensureConnected();
-        return;
-      }
-
-      send({ type: "buzz" });
-      const button = document.getElementById("buzzButton");
-      button.disabled = true;
-      setText("buzzStatus", t("accepted"));
-    });
+  if (["Control", "Shift", "Alt", "Meta"].includes(key)) {
+    return "";
   }
 
-  function setupOverlay() {
-    send({ type: "hello", role: "overlay" });
+  if (/^F\d{1,2}$/.test(key)) {
+    return key;
   }
 
-  function render(appState) {
-    if (path === "/host" || path === "/") {
-      setText("round", appState.round);
-      setText("playerCount", appState.players.length);
-      setText("buzzCount", appState.buzzes.length);
-      renderBuzzList("buzzList", appState.buzzes, false);
-      renderPlayerList(appState.players);
-    }
-
-    if (path === "/player") {
-      setText("roundLabel", `${t("round")} ${appState.round}`);
-      const buzzed = appState.buzzes.some((buzz) => buzz.playerId === state.playerId);
-      const button = document.getElementById("buzzButton");
-      if (button) {
-        button.disabled = buzzed || !state.connected;
-      }
-      setText("buzzStatus", buzzed ? t("accepted") : state.connected ? t("ready") : t("reconnecting"));
-    }
-
-    if (path === "/overlay") {
-      renderBuzzList("overlayTop", appState.buzzes.slice(0, 3), true);
-    }
+  if (code.startsWith("Key")) {
+    return code.slice(3).toUpperCase();
   }
 
-  function renderBuzzList(elementId, buzzes, compact) {
-    const list = document.getElementById(elementId);
-    if (!list) {
-      return;
-    }
-
-    list.innerHTML = "";
-    if (buzzes.length === 0) {
-      if (compact) {
-        return;
-      }
-      const empty = document.createElement("li");
-      empty.className = "empty";
-      empty.textContent = compact ? "Waiting..." : t("nobody");
-      list.appendChild(empty);
-      return;
-    }
-
-    const firstBuzzAt = buzzes[0]?.at ?? 0;
-    buzzes.forEach((buzz, index) => {
-      const item = document.createElement("li");
-      const timing = compact
-        ? `<small>${formatOverlayTiming(buzz.at, firstBuzzAt, index)}</small>`
-        : state.showTiming
-          ? `<small>${formatTiming(buzz.at, firstBuzzAt)}</small>`
-          : "";
-      item.innerHTML = `<span>${index + 1}</span><strong>${escapeHtml(buzz.playerName)}</strong>${timing}`;
-      list.appendChild(item);
-    });
+  if (code.startsWith("Digit")) {
+    return code.slice(5);
   }
 
-  function resetRound() {
-    send({ type: "reset" });
+  if (code.startsWith("Numpad")) {
+    return `num${code.slice(6)}`;
   }
 
-  function setHotkeyInput(value) {
-    const input = document.getElementById("resetHotkeyInput");
-    if (input && value) {
-      input.value = value;
-    }
+  const namedKeys = {
+    " ": "Space",
+    ArrowUp: "Up",
+    ArrowDown: "Down",
+    ArrowLeft: "Left",
+    ArrowRight: "Right",
+    Escape: "Escape",
+    Enter: "Enter",
+    Tab: "Tab",
+    Backspace: "Backspace",
+    Delete: "Delete",
+    Insert: "Insert",
+    Home: "Home",
+    End: "End",
+    PageUp: "PageUp",
+    PageDown: "PageDown",
+  };
+
+  if (namedKeys[key]) {
+    return namedKeys[key];
   }
 
-  function rerenderLastState() {
-    if (state.lastAppState) {
-      render(state.lastAppState);
-    }
-  }
-
-  function formatTiming(timestamp, firstTimestamp) {
-    const utc = new Date(timestamp).toISOString().replace("T", " ").replace("Z", " GMT");
-    const delta = timestamp - firstTimestamp;
-    return delta === 0 ? `${utc} | first` : `${utc} | +${delta} ms`;
-  }
-
-  function formatOverlayTiming(timestamp, firstTimestamp, index) {
-    if (index === 0) {
-      return formatClockTime(timestamp);
-    }
-
-    return `+${formatDelta(timestamp - firstTimestamp)} ms`;
-  }
-
-  function formatClockTime(timestamp) {
-    return new Date(timestamp).toISOString().slice(11, 23);
-  }
-
-  function formatDelta(delta) {
-    return delta < 10 && delta !== Math.round(delta) ? delta.toFixed(1) : String(Math.round(delta));
-  }
-
-  function isTyping(target) {
-    const tagName = target?.tagName?.toLowerCase();
-    return tagName === "input" || tagName === "textarea" || target?.isContentEditable;
-  }
-
-  function eventToAccelerator(event) {
-    const key = normalizeAcceleratorKey(event);
-    if (!key) {
-      return "";
-    }
-
-    const parts = [];
-    if (event.ctrlKey || event.metaKey) {
-      parts.push("CommandOrControl");
-    }
-    if (event.altKey) {
-      parts.push("Alt");
-    }
-    if (event.shiftKey) {
-      parts.push("Shift");
-    }
-    parts.push(key);
-    return parts.join("+");
-  }
-
-  function normalizeAcceleratorKey(event) {
-    const code = event.code || "";
-    const key = event.key || "";
-
-    if (["Control", "Shift", "Alt", "Meta"].includes(key)) {
-      return "";
-    }
-
-    if (/^F\d{1,2}$/.test(key)) {
-      return key;
-    }
-
-    if (code.startsWith("Key")) {
-      return code.slice(3).toUpperCase();
-    }
-
-    if (code.startsWith("Digit")) {
-      return code.slice(5);
-    }
-
-    if (code.startsWith("Numpad")) {
-      return `num${code.slice(6)}`;
-    }
-
-    const namedKeys = {
-      " ": "Space",
-      ArrowUp: "Up",
-      ArrowDown: "Down",
-      ArrowLeft: "Left",
-      ArrowRight: "Right",
-      Escape: "Escape",
-      Enter: "Enter",
-      Tab: "Tab",
-      Backspace: "Backspace",
-      Delete: "Delete",
-      Insert: "Insert",
-      Home: "Home",
-      End: "End",
-      PageUp: "PageUp",
-      PageDown: "PageDown"
-    };
-
-    if (namedKeys[key]) {
-      return namedKeys[key];
-    }
-
-    return key.length === 1 ? key.toUpperCase() : "";
-  }
-
-  function renderPlayerList(players) {
-    const list = document.getElementById("playerList");
-    if (!list) {
-      return;
-    }
-
-    list.innerHTML = "";
-    if (players.length === 0) {
-      const empty = document.createElement("li");
-      empty.className = "empty";
-      empty.textContent = t("noPlayers");
-      list.appendChild(empty);
-      return;
-    }
-
-    players.forEach((player) => {
-      const item = document.createElement("li");
-      item.innerHTML = `<strong>${escapeHtml(player.name)}</strong><span>${player.connected ? "online" : "offline"}</span>`;
-      list.appendChild(item);
-    });
-  }
-
-  function showBuzzView(name) {
-    document.getElementById("joinView")?.classList.add("hidden");
-    document.getElementById("buzzView")?.classList.remove("hidden");
-    setText("playerName", name);
-    updatePlayerConnectionUi();
-  }
-
-  function showJoinView() {
-    document.getElementById("joinView")?.classList.remove("hidden");
-    document.getElementById("buzzView")?.classList.add("hidden");
-  }
-
-  function updatePlayerConnectionUi() {
-    if (path !== "/player" || !state.playerName) {
-      return;
-    }
-
-    const button = document.getElementById("buzzButton");
-    if (button) {
-      button.disabled = !state.connected;
-    }
-
-    if (!state.connected) {
-      setText("buzzStatus", t("reconnecting"));
-    }
-  }
-
-  function clearSavedPlayer() {
-    state.playerId = null;
-    state.playerName = null;
-    localStorage.removeItem("buzzPlayerId");
-    localStorage.removeItem("buzzPlayerName");
-  }
-
-  function send(payload) {
-    if (state.socket?.readyState === WebSocket.OPEN) {
-      state.socket.send(JSON.stringify(payload));
-    }
-  }
-
-  function getRole() {
-    if (path === "/player") {
-      return "player";
-    }
-    if (path === "/overlay") {
-      return "overlay";
-    }
-    return "host";
-  }
-
-  function setText(id, value) {
-    const element = document.getElementById(id);
-    if (element) {
-      element.textContent = String(value);
-    }
-  }
-
-  function escapeHtml(value) {
-    return String(value)
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#039;");
-  }
-})();
+  return key.length === 1 ? key.toUpperCase() : "";
+}

@@ -11,7 +11,7 @@ The host runs the app on a Windows PC. Players connect from phones on the same L
 - Transparent overlay window for OBS/projector use.
 - Top 3 overlay with first-player clock time and `+N ms` difference.
 - Exact host timing in UTC/GMT down to milliseconds.
-- Reset round without restarting the app.
+- Next round without restarting the app.
 - Global reset hotkey, default `F9`, works even when BUZZ is not focused.
 - RU / ENG language switch.
 - Auto-reconnect for phones after browser minimize/lock.
@@ -32,10 +32,7 @@ npm install
 npm run dev
 ```
 
-Dev mode opens two windows:
-
-- `BUZZ Host` - QR code, players, buzz order, settings.
-- `BUZZ Overlay` - transparent top-3 overlay.
+The host panel opens on this computer. Use Overlay to open or close the transparent top-three window on demand. Phones use the QR code in Safari or Chrome, without installing an app. Click the QR code to enlarge it.
 
 Important: Windows Firewall may ask for network permission. Allow access for **Private networks**, otherwise phones may not connect.
 
@@ -43,7 +40,7 @@ Important: Windows Firewall may ask for network permission. Allow access for **P
 
 1. Start the app on the host PC.
 2. Scan the QR code from phones.
-3. Enter player names.
+3. Choose a nickname, emoji and first-place sound. Tap a sound to preview it. The Windows host plays the winner’s sound once per round.
 4. Press `BUZZ` on phones.
 5. Check the order on Host screen.
 6. Check top 3 in Overlay.
@@ -67,7 +64,7 @@ release/
 Expected file name:
 
 ```text
-BUZZ-0.1.0-x64.exe
+BUZZ-0.3.0-x64.exe
 ```
 
 This `.exe` can be copied to another Windows PC and launched there. Node.js is not required on the target PC when using the packaged launcher.
@@ -77,7 +74,7 @@ This `.exe` can be copied to another Windows PC and launched there. Node.js is n
 Current simple update flow:
 
 1. Change the code.
-2. Increase `version` in `package.json`, for example `0.1.0` to `0.1.1`.
+2. Increase `version` in `package.json`, for example `0.2.0` to `0.2.1`.
 3. Run:
 
 ```bash
@@ -122,6 +119,8 @@ npm run build
 npm run package
 ```
 
+Run `npm test` with Node 22+ to build and exercise round transitions, reconnects, ranking and overlay updates with simulated players.
+
 ## Architecture
 
 - Electron main process starts a local HTTP/WebSocket server.
@@ -129,6 +128,8 @@ npm run package
 - Static pages live in `public/`: Host, Player, Overlay.
 - QR code points to `http://<LAN-IP>:3000/player`.
 - WebSocket `/ws` syncs players, buzzes, reset round, reconnects, and overlay.
+- Host controls and settings use 127.0.0.1 on the host computer. Use a trusted private LAN. Connections use HTTP without encryption.
+- The server ranks received events in order. Deltas use a monotonic clock and include network delays. A phone shows its place only after server confirmation.
 - App config, including global reset hotkey, is stored in Electron user data.
 
 ## Not Included Yet

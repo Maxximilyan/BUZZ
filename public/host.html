@@ -1,84 +1,111 @@
 <!doctype html>
 <html lang="ru">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>BUZZ Host</title>
-    <link rel="stylesheet" href="/styles.css">
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#101115" />
+    <title>BUZZ host</title>
+    <link rel="stylesheet" href="/styles.css" />
   </head>
-  <body class="host-page">
-    <main class="host-shell">
-      <section class="host-panel">
-        <div class="host-topbar">
-          <div>
-            <p class="eyebrow">BUZZ</p>
-            <h1 data-i18n="hostTitle">Host screen</h1>
-            <p class="muted" data-i18n="hostSubtitle">Players connect by QR code from the same local network.</p>
+  <body class="host">
+    <header>
+      <span class="brand"
+        ><svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M14 1h15L18 13h10L5 32l7-15H3Z" /></svg
+        >BUZZ</span
+      ><span id="connection" role="status"></span
+      ><button id="language" aria-label="Русский / English">EN</button>
+    </header>
+    <main>
+      <section class="bar">
+        <h1><span data-t="round"></span> <b id="round">1</b></h1>
+        <button
+          id="overlayToggle"
+          aria-pressed="false"
+          data-t="overlay"
+        ></button>
+        <button id="settings" data-t="settings"></button>
+        <button class="primary" id="resetButton" disabled>
+          <svg viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 3-6L3 9m0-6v6h6" /></svg
+          ><span data-t="next"></span><kbd id="shortcut"></kbd>
+        </button>
+      </section>
+      <div class="grid">
+        <section class="card order">
+          <div class="row">
+            <h2 data-t="order"></h2>
+            <span id="buzzCount"></span
+            ><label
+              ><input type="checkbox" id="showTiming" /><span
+                data-t="time"
+              ></span
+            ></label>
           </div>
-          <div class="language-switch" aria-label="Language">
-            <button id="langRu" type="button">RU</button>
-            <button id="langEn" type="button">ENG</button>
-          </div>
-        </div>
-
-        <div class="status-grid">
-          <div>
-            <span data-i18n="roundStat">Round</span>
-            <strong id="round">1</strong>
-          </div>
-          <div>
-            <span data-i18n="playersStat">Players</span>
-            <strong id="playerCount">0</strong>
-          </div>
-          <div>
-            <span data-i18n="buzzesStat">Buzzes</span>
-            <strong id="buzzCount">0</strong>
-          </div>
-        </div>
-
-        <div class="firewall-warning" data-i18n="firewallWarning">
-          Windows Firewall may ask for local network access. Allow Private networks so phones can connect.
-        </div>
-
-        <div class="host-actions">
-          <button id="resetButton" class="primary-button" type="button" data-i18n="resetRound">Reset round</button>
-          <label class="toggle-row" for="showTiming">
-            <input id="showTiming" type="checkbox" checked>
-            <span data-i18n="showTiming">Show timing</span>
-          </label>
-          <div class="hotkey-control">
-            <label for="resetHotkeyInput" data-i18n="globalResetHotkey">Global reset hotkey</label>
-            <div class="hotkey-row">
-              <input id="resetHotkeyInput" type="text" readonly value="F9">
-              <button id="saveHotkeyButton" class="secondary-button" type="button" data-i18n="save">Save</button>
+          <ol id="buzzList"></ol>
+          <div id="empty">
+            <div class="signal">
+              <span class="brand"
+                ><svg viewBox="0 0 32 32" aria-hidden="true">
+                  <path d="M14 1h15L18 13h10L5 32l7-15H3Z" /></svg
+                >BUZZ</span
+              >
             </div>
-            <p id="hotkeyStatus" class="muted hotkey-note" data-i18n="hotkeyHint">
-              Click the field and press a key or combo. Works even when BUZZ is not focused.
-            </p>
+            <h3 data-t="wait"></h3>
+            <p data-t="hint"></p>
           </div>
-        </div>
-      </section>
-
-      <section class="qr-panel">
-        <img id="qrCode" alt="QR code for players">
-        <div>
-          <h2 data-i18n="playerLinkTitle">Player link</h2>
-          <p id="playerUrl" class="link-text"></p>
-          <p id="lanInfo" class="muted"></p>
-        </div>
-      </section>
-
-      <section class="list-panel">
-        <h2 data-i18n="buzzOrderTitle">Buzz order</h2>
-        <ol id="buzzList" class="buzz-list"></ol>
-      </section>
-
-      <section class="list-panel">
-        <h2 data-i18n="playersTitle">Players</h2>
-        <ul id="playerList" class="player-list"></ul>
-      </section>
+        </section>
+        <aside>
+          <section class="card invitation">
+            <button id="expand" aria-label="Увеличить QR / Zoom QR">
+              <img id="qrCode" alt="QR" />
+            </button>
+            <div>
+              <h2 data-t="invite"></h2>
+              <p data-t="scan"></p>
+              <button id="copy">
+                <span id="playerUrl"></span
+                ><svg viewBox="0 0 24 24">
+                  <rect x="8" y="8" width="13" height="13" rx="3" />
+                  <path d="M15 5V3H3v12h2" />
+                </svg>
+              </button>
+            </div>
+          </section>
+          <section class="card roster">
+            <div class="row">
+              <h2 data-t="players"></h2>
+              <span id="playerCount"></span>
+            </div>
+            <ul id="playerList"></ul>
+            <p id="noPlayers" data-t="none"></p>
+          </section>
+        </aside>
+      </div>
     </main>
-
+    <dialog id="prefs">
+      <button class="close" aria-label="Закрыть / Close">×</button>
+      <h2 data-t="settings"></h2>
+      <p data-t="keyHint"></p>
+      <div class="row">
+        <input readonly id="key" aria-label="Клавиша / Hotkey" /><button
+          class="primary"
+          id="save"
+          data-t="save"
+        ></button>
+      </div>
+      <p id="notice" role="status"></p>
+      <p data-t="help"></p>
+    </dialog>
+    <dialog id="zoom">
+      <button class="close" aria-label="Закрыть / Close">×</button>
+      <h2 data-t="invite"></h2>
+      <img id="big" alt="QR" />
+      <p id="address"></p>
+    </dialog>
     <script src="/app.js"></script>
   </body>
 </html>

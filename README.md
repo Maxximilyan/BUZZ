@@ -66,27 +66,18 @@ release/
 Expected file name:
 
 ```text
-BUZZ-0.4.0-x64.exe
+BUZZ-0.5.0-x64.exe
 ```
+
+On launch, BUZZ creates a Windows desktop shortcut pointing to the portable file. Keep the file in a permanent folder. After moving or updating it, run the new file once to refresh the shortcut. Existing unrelated shortcuts are left alone.
 
 This `.exe` can be copied to another Windows PC and launched there. Node.js is not required on the target PC when using the packaged launcher.
 
 ## Updating The App
 
-Current simple update flow:
+In Settings, choose **Check for updates**, then **Update and restart** after finishing the game. BUZZ downloads the entire portable EXE, checks its size and SHA-256 against the latest stable GitHub Release, replaces the current file and restarts. The desktop shortcut keeps the same target and the filename stays unchanged. The in-app version is authoritative. Internet, a writable folder and the Windows .NET Framework are required for updates. The current game and player sessions end on restart.
 
-1. Change the code.
-2. Increase `version` in `package.json`, for example `0.2.0` to `0.2.1`.
-3. Run:
-
-```bash
-npm run package
-```
-
-4. Send the new `.exe` from `release/` to users.
-5. Users replace the old `.exe` with the new one.
-
-Later, auto-update can be added with `electron-updater` and GitHub Releases, but it is not included yet.
+To publish, bump the version, run `npm test` and `npm run package`, then attach `BUZZ-X.Y.Z-x64.exe` to stable release `vX.Y.Z` on Maxximilyan/BUZZ. The updater rejects missing digests and mismatched filenames. The package is unsigned and relies on the GitHub repository and HTTPS for authenticity.
 
 ## GitHub Workflow
 
@@ -146,4 +137,4 @@ Run `npm test` with Node 22+ to build and exercise round transitions, reconnects
 - Game history
 - macOS/Linux support
 - Microsoft Store publishing
-- Auto-update
+- Unattended background updates

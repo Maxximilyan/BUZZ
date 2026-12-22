@@ -149,3 +149,40 @@ test("each sound choice has a distinct playable PCM clip", async (t) => {
   }
   assert.equal(clips.size, choices.sounds.length);
 });
+
+test("mobile audio supports probes, suffixes, open-ended ranges and retries", async (t) => {
+  const port = 32000 + Math.floor(Math.random() * 20000);
+  const server = await startBuzzServer({
+    port,
+    resetHotkey: "F9",
+    onResetHotkeyChange: () => false,
+  });
+  t.after(() => server.close());
+  const url = new URL("/sounds/duck.wav", server.hostUrl);
+  const head = await fetch(url, { method: "HEAD" });
+  const size = Number(head.headers.get("content-length"));
+  assert.equal(head.headers.get("accept-ranges"), "bytes");
+  const all = Buffer.from(await (await fetch(url)).arrayBuffer());
+  assert.equal(size, all.length);
+  for (const [range, start, end] of [
+    ["0-1", 0, 1],
+    ["2-", 2, size - 1],
+    ["-16", size - 16, size - 1],
+    ["0-999999", 0, size - 1],
+  ]) {
+    const r = await fetch(url, { headers: { Range: "bytes=" + range } });
+    assert.equal(r.status, 206);
+    assert.equal(
+      r.headers.get("content-range"),
+      `bytes ${start}-${end}/${size}`,
+    );
+    assert.deepEqual(
+      Buffer.from(await r.arrayBuffer()),
+      all.subarray(start, end + 1),
+    );
+  }
+  assert.equal(
+    (await fetch(url, { headers: { Range: "bytes=" + size + "-" } })).status,
+    416,
+  );
+});

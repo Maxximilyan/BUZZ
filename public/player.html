@@ -38,7 +38,13 @@
           <fieldset>
             <legend data-t="sound"></legend>
             <div id="sounds"></div>
-            <p id="listenHint" data-t="listen"></p>
+            <button
+              type="button"
+              id="listenHint"
+              class="preview"
+              aria-live="polite"
+              data-t="listen"
+            ></button>
           </fieldset>
           <button class="primary" id="enter" disabled data-t="enter"></button>
         </form>
@@ -46,6 +52,12 @@
       <section id="buzzView" hidden>
         <div>
           <p id="playerName"></p>
+          <button
+            id="replay"
+            class="preview"
+            type="button"
+            aria-live="polite"
+          ></button>
           <h1><span data-t="round"></span> <b id="round"></b></h1>
         </div>
         <button id="buzzButton" disabled>
@@ -58,6 +70,7 @@
         <p id="buzzStatus" role="status"></p>
       </section>
     </main>
+    <audio id="previewAudio" preload="auto" playsinline></audio>
     <script src="/app.js"></script>
   </body>
 </html>

@@ -2,6 +2,29 @@
 const role = document.body.className;
 const $ = (id) => document.getElementById(id);
 const words = {
+  check: ["Проверить обновления", "Check for updates"],
+  checking: ["Проверяем GitHub…", "Checking GitHub…"],
+  available: [
+    "Доступна версия {v}. После загрузки BUZZ перезапустится. Игра завершится, игрокам нужно будет войти заново.",
+    "Version {v} is available. BUZZ will restart after downloading. The game will end and players will need to rejoin.",
+  ],
+  latest: ["У вас актуальная версия.", "You’re up to date."],
+  checkFailed: [
+    "Не удалось проверить релиз GitHub. Проверьте интернет и повторите попытку.",
+    "Could not check the GitHub release. Check your connection and retry.",
+  ],
+  install: ["Обновить и перезапустить", "Update and restart"],
+  installFailed: [
+    "Не удалось установить обновление. Проверьте интернет и доступ к папке BUZZ.",
+    "Could not install. Check your connection and folder permissions.",
+  ],
+  portableOnly: [
+    "Для обновления запустите переносимый EXE.",
+    "Launch the portable EXE to update.",
+  ],
+  downloading: ["Загрузка", "Downloading"],
+  restarting: ["Перезапуск…", "Restarting…"],
+  updateFailed: ["Не удалось обновить BUZZ.", "Could not update BUZZ."],
   overlay: ["Оверлей", "Overlay"],
   round: ["Раунд", "Round"],
   settings: ["Настройки", "Settings"],
@@ -36,8 +59,10 @@ const words = {
   name: ["Ник", "Nickname"],
   avatar: ["Эмодзи", "Emoji"],
   sound: ["Звук первого места", "First-place sound"],
-  noPreview: ["Предпрослушивание недоступно", "Preview unavailable"],
-  listen: ["Нажмите на звук, чтобы послушать", "Tap a sound to preview it"],
+  noPreview: ["Не удалось • Повторить", "Try again"],
+  loading: ["Загрузка…", "Loading…"],
+  playing: ["Играет", "Playing"],
+  listen: ["Прослушать", "Preview"],
   ding: ["Динь", "Ding"],
   bubbles: ["Бульк", "Bubbles"],
   sparkle: ["Искры", "Sparkle"],
@@ -66,17 +91,45 @@ function track(id) {
   return tracks.get(id);
 }
 function playCue(id) {
+  activeCue?.pause();
+  const cue = (activeCue = track(id));
+  if (cue.readyState) cue.currentTime = 0;
+  cue.play().catch(console.warn);
+}
+
+let attempt = 0;
+function previewLabel(status = "listen") {
+  const id =
+    state?.sound || document.querySelector("#sounds input:checked")?.value;
+  if (!id) return;
+  const btn = state?.name ? $("replay") : $("listenHint");
+  btn.textContent =
+    (status === "listen" ? "▶ " : "") +
+    t(status) +
+    (status === "noPreview" ? "" : " · " + t(id));
+  btn.classList.toggle("playing", status === "playing");
+}
+function previewSound() {
+  const id =
+    state?.sound || document.querySelector("#sounds input:checked")?.value;
+  if (!id) return;
+  const cue = (activeCue = $("previewAudio"));
+  const request = ++attempt;
+  const failed = () => {
+    if (request === attempt) previewLabel("noPreview");
+  };
+  previewLabel("loading");
+  cue.onplaying = () => previewLabel("playing");
+  cue.onended = () => previewLabel();
+  cue.onerror = failed;
+  // Keep playback on one media element and inside the original tap on iOS.
   try {
-    if ($("listenHint")) $("listenHint").textContent = t("listen");
-    activeCue?.pause();
-    const cue = (activeCue = track(id));
-    cue.currentTime = 0;
-    cue.play().catch((error) => {
-      if (error.name !== "AbortError" && cue === activeCue && $("listenHint"))
-        $("listenHint").textContent = t("noPreview");
-    });
+    cue.pause();
+    cue.src = "/sounds/" + id + ".wav";
+    cue.load();
+    cue.play()?.catch(failed);
   } catch {
-    if ($("listenHint")) $("listenHint").textContent = t("noPreview");
+    failed();
   }
 }
 function read(key) {
@@ -210,7 +263,7 @@ function profileChoices({ emojis, sounds }) {
       if (field === "sound") {
         text.dataset.t = value;
         text.textContent = t(value);
-        radio.onclick = () => playCue(value);
+        radio.onclick = previewSound;
       }
       label.append(radio, text);
       group.append(label);
@@ -226,6 +279,7 @@ function render() {
   if (role === "player") {
     if (state?.choices) profileChoices(state.choices);
     const joined = !!state?.name;
+    if ($("previewAudio").paused) previewLabel();
     $("joinView").hidden = joined;
     $("buzzView").hidden = !joined;
     $("enter").disabled = !connected || pending || !$("nameInput").value.trim();
@@ -304,6 +358,7 @@ function action(msg) {
   render();
 }
 if (role === "player") {
+  $("listenHint").onclick = $("replay").onclick = previewSound;
   $("nameInput").value = read("buzzPlayerName") || "";
   $("nameInput").oninput = render;
   $("joinForm").onsubmit = (e) => {
@@ -315,6 +370,7 @@ if (role === "player") {
     const { emoji, sound } = Object.fromEntries(new FormData(e.currentTarget));
     store("buzz-emoji", emoji);
     store("buzz-sound", sound);
+    attempt++;
     activeCue?.pause();
     action({ type: "join", name, emoji, sound });
   };
@@ -337,6 +393,7 @@ if (role === "host") {
   };
   $("resetButton").onclick = () => action({ type: "reset" });
   if (window.buzzDesktop) {
+    setupUpdates(window.buzzDesktop);
     window.buzzDesktop.onOverlay((open) =>
       $("overlayToggle").setAttribute("aria-pressed", String(open)),
     );
@@ -492,4 +549,50 @@ function normalizeAcceleratorKey(event) {
   }
 
   return key.length === 1 ? key.toUpperCase() : "";
+}
+
+function setupUpdates(api) {
+  const check = $("checkUpdate"),
+    install = $("installUpdate"),
+    progress = $("progress");
+  let status = "",
+    version = "";
+  function display() {
+    $("updateStatus").textContent =
+      status === "downloading"
+        ? t(status) + " " + progress.value + "%"
+        : status
+          ? t(status).replace("{v}", version)
+          : "";
+  }
+  api.version().then((data) => {
+    $("version").textContent = "v" + data.current;
+    $("updates").hidden = false;
+  });
+  api.onProgress((percent) => {
+    progress.value = percent;
+    display();
+  });
+  $("language").addEventListener("click", display);
+  async function run(installing) {
+    status = installing ? "downloading" : "checking";
+    progress.value = 0;
+    progress.hidden = !installing;
+    check.disabled = true;
+    install.hidden = true;
+    display();
+    try {
+      const result = await (installing ? api.install() : api.check());
+      status = result.status === "failed" ? "updateFailed" : result.status;
+      version = result.version || "";
+    } catch {
+      status = "updateFailed";
+    }
+    progress.hidden = true;
+    check.disabled = status === "restarting";
+    install.hidden = status !== "available";
+    display();
+  }
+  check.onclick = () => run(false);
+  install.onclick = () => run(true);
 }

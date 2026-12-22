@@ -1,6 +1,20 @@
 import fs from "node:fs";
 import path from "node:path";
-import { app, BrowserWindow, globalShortcut, dialog, ipcMain } from "electron";
+import {
+  app,
+  BrowserWindow,
+  globalShortcut,
+  dialog,
+  ipcMain,
+  shell,
+} from "electron";
+import {
+  checkLatest,
+  stageUpdate,
+  restartWithUpdate,
+  type Update,
+} from "./updates";
+import { ensureShortcut } from "./shortcut";
 import { startBuzzServer, BuzzServer } from "./server";
 
 const DEFAULT_RESET_HOTKEY = "F9";
@@ -56,6 +70,68 @@ async function createWindows() {
       autoplayPolicy: "no-user-gesture-required",
       preload: path.join(__dirname, "preload.js"),
     },
+  });
+
+  // Only the desktop host may request updates. The renderer never supplies a path or URL.
+  const hostUrl = server.hostUrl;
+  const launcher =
+    app.isPackaged && process.platform === "win32"
+      ? process.env.PORTABLE_EXECUTABLE_FILE
+      : undefined;
+  let available: Update | null = null;
+  let busy = false;
+  ipcMain.handle("buzz-update", async (event, action) => {
+    if (
+      event.sender !== hostWindow?.webContents ||
+      event.senderFrame !== event.sender.mainFrame ||
+      event.senderFrame.url !== hostUrl ||
+      busy
+    )
+      return { status: "failed" };
+    busy = true;
+    try {
+      const current = app.getVersion();
+      if (action === "version") return { current };
+      if (action === "check") {
+        available = null;
+        available = await checkLatest(current);
+        return {
+          status: available
+            ? launcher
+              ? "available"
+              : "portableOnly"
+            : "latest",
+          current,
+          version: available?.version,
+        };
+      }
+      if (action !== "install" || !available || !launcher)
+        return { status: "failed" };
+      const update = available;
+      const staged = await stageUpdate(launcher, update, (percent) => {
+        if (!event.sender.isDestroyed())
+          event.sender.send("update-progress", percent);
+      });
+      try {
+        await restartWithUpdate(
+          launcher,
+          staged,
+          update.hash,
+          app.getPath("userData"),
+        );
+      } catch (error) {
+        await fs.promises.unlink(staged).catch(() => {});
+        throw error;
+      }
+      available = null;
+      setImmediate(() => app.quit());
+      return { status: "restarting" };
+    } catch (error) {
+      logError(error);
+      return { status: action === "check" ? "checkFailed" : "installFailed" };
+    } finally {
+      busy = false;
+    }
   });
 
   const overlayUrl = new URL("/overlay", server.hostUrl).href;
@@ -159,6 +235,19 @@ function logError(error: unknown) {
 }
 
 app.whenReady().then(() => {
+  const launcher = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (process.platform === "win32" && app.isPackaged && launcher) {
+    try {
+      ensureShortcut(
+        shell,
+        app.getPath("desktop"),
+        app.getPath("userData"),
+        launcher,
+      );
+    } catch (error) {
+      logError(error);
+    }
+  }
   createWindows().catch((error) => {
     logError(error);
     dialog.showErrorBox("BUZZ", String(error));

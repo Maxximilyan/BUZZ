@@ -98,6 +98,18 @@
         ></button>
       </div>
       <p id="notice" role="status"></p>
+      <section id="updates" hidden>
+        <h3>BUZZ <span id="version"></span></h3>
+        <p role="status" id="updateStatus"></p>
+        <progress id="progress" max="100" hidden></progress>
+        <button id="checkUpdate" data-t="check"></button>
+        <button
+          class="primary"
+          id="installUpdate"
+          hidden
+          data-t="install"
+        ></button>
+      </section>
       <p data-t="help"></p>
     </dialog>
     <dialog id="zoom">

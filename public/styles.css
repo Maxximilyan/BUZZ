@@ -639,9 +639,32 @@ fieldset input:focus-visible + span {
 fieldset input:active + span {
   transform: scale(0.96);
 }
-#listenHint {
-  margin-top: 8px;
+.preview {
+  color: var(--muted);
+  min-height: 44px;
   font-size: 14px;
+  background: transparent;
+  border: 0;
+}
+#listenHint {
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+  margin: 2px 0 -10px;
+}
+#replay {
+  margin: -4px 0 6px;
+}
+.preview.playing {
+  color: var(--yellow);
+}
+@media (max-height: 680px) {
+  .player header {
+    padding-block: 6px;
+  }
+  #buzzButton {
+    margin-block: 22px;
+  }
 }
 @media (max-width: 355px) {
   #sounds span {
@@ -690,4 +713,27 @@ fieldset input:active + span {
   #listenHint {
     font-size: 13px;
   }
+}
+
+#updates {
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
+}
+#updates h3 {
+  font-size: 18px;
+}
+#updates p {
+  font-size: 15px;
+  margin: 8px 0 14px;
+}
+#updates button,
+#progress {
+  width: 100%;
+}
+#installUpdate {
+  margin-top: 10px;
+}
+#progress {
+  accent-color: var(--yellow);
+  margin-bottom: 12px;
 }

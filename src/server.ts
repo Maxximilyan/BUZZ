@@ -230,6 +230,10 @@ export async function startBuzzServer(
         return;
       }
 
+      if (path.extname(filePath) === ".wav") {
+        serveAudio(request, response, data);
+        return;
+      }
       response.writeHead(200, {
         "Content-Type":
           contentTypes[path.extname(filePath)] ?? "application/octet-stream",
@@ -494,4 +498,37 @@ function resolvePublicDir(): string {
   return (
     candidates.find((candidate) => fs.existsSync(candidate)) ?? candidates[0]
   );
+}
+
+// Mobile media players may probe the first two bytes before requesting the rest.
+function serveAudio(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  data: Buffer,
+) {
+  const size = data.length;
+  res.setHeader("Content-Type", "audio/wav");
+  res.setHeader("Accept-Ranges", "bytes");
+  res.setHeader("Cache-Control", "no-cache");
+  const match =
+    req.method === "GET" && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
+  if (match && (match[1] || match[2])) {
+    const start = match[1]
+      ? Number(match[1])
+      : Math.max(0, size - Number(match[2]));
+    const end =
+      match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
+    if (start > end) {
+      res.writeHead(416, { "Content-Range": "bytes */" + size }).end();
+      return;
+    }
+    res.writeHead(206, {
+      "Content-Range": `bytes ${start}-${end}/${size}`,
+      "Content-Length": end - start + 1,
+    });
+    res.end(data.subarray(start, end + 1));
+    return;
+  }
+  res.writeHead(200, { "Content-Length": size });
+  res.end(req.method === "HEAD" ? undefined : data);
 }

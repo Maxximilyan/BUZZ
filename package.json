@@ -1,6 +1,6 @@
 {
   "name": "buzz",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Local Wi-Fi buzzer app for quiz games.",
   "author": "BUZZ",
   "license": "UNLICENSED",
@@ -10,7 +10,8 @@
     "test": "npm run build && node --test tests/*.test.cjs",
     "dev": "npm run build && electron dist/main.js",
     "build": "tsc -p tsconfig.json",
-    "package": "npm run build && electron-builder --win"
+    "build:updater": "%WINDIR%/Microsoft.NET/Framework64/v4.0.30319/csc.exe /nologo /target:winexe /out:dist\\BuzzUpdate.exe src\\BuzzUpdate.cs",
+    "package": "npm run build && npm run build:updater && electron-builder --win"
   },
   "dependencies": {
     "qrcode": "^1.5.4",
@@ -33,6 +34,7 @@
     },
     "files": [
       "dist/*.js",
+      "dist/BuzzUpdate.exe",
       "public/**/*",
       "package.json"
     ],

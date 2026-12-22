@@ -103,8 +103,8 @@ test("only the first valid buzz triggers the selected cue and reconnect stays si
   const open = await game(t, (id) => cues.push(id));
   const a = await open(),
     b = await open();
-  const token = await a.join("Alice", "🚀", "laser");
-  await b.join("Bob", "🔥", "magic");
+  const token = await a.join("Alice", "🚀", "duck");
+  await b.join("Bob", "🔥", "spring");
   async function buzz(p, round) {
     p.send({ type: "buzz", round });
     return p.next();
@@ -114,23 +114,24 @@ test("only the first valid buzz triggers the selected cue and reconnect stays si
   await buzz(b, 1);
   const resumed = await open("player", token);
   assert.equal(resumed.initial.emoji, "🚀");
-  assert.equal(resumed.initial.sound, "laser");
+  assert.equal(resumed.initial.sound, "duck");
   const overlay = await open("overlay");
   assert.equal(overlay.initial.buzzes[0].emoji, "🚀");
   const host = await open("host");
-  assert.deepEqual(cues, ["laser"]);
+  assert.deepEqual(cues, ["duck"]);
   host.send({ type: "reset", round: 1 });
   await a.next();
   await b.next();
   await buzz(a, 1);
   await buzz(b, 2);
   await buzz(a, 2);
-  assert.deepEqual(cues, ["laser", "magic"]);
+  assert.deepEqual(cues, ["duck", "spring"]);
 });
 
 test("each sound choice has a distinct playable PCM clip", async (t) => {
   const open = await game(t);
   const { choices } = (await open()).initial;
+  assert.equal(choices.sounds.length, 12);
   const clips = new Set();
   for (const id of choices.sounds) {
     const wav = require("node:fs").readFileSync(
@@ -139,6 +140,9 @@ test("each sound choice has a distinct playable PCM clip", async (t) => {
     assert.equal(wav.toString("ascii", 0, 4), "RIFF");
     assert.equal(wav.toString("ascii", 8, 12), "WAVE");
     assert.equal(wav.readUInt16LE(20), 1);
+    assert.equal(wav.readUInt16LE(34), 16);
+    assert.equal(wav.readUInt32LE(24), 44100);
+    assert.ok(wav.length < 2 * 44100 * 2 + 44);
     assert.equal(wav.readUInt32LE(40), wav.length - 44);
     assert.ok(wav.subarray(44).some((x) => x !== 0));
     clips.add(wav.toString("base64"));

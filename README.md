@@ -6,6 +6,8 @@ The host runs the app on a Windows PC. Players connect from phones on the same L
 
 ## Features
 
+- 12 [first-place sounds](SOUNDS.md) with local previews and offline playback.
+
 - Host screen with QR code and player list.
 - Mobile-first player screen.
 - Transparent overlay window for OBS/projector use.
@@ -64,7 +66,7 @@ release/
 Expected file name:
 
 ```text
-BUZZ-0.3.0-x64.exe
+BUZZ-0.4.0-x64.exe
 ```
 
 This `.exe` can be copied to another Windows PC and launched there. Node.js is not required on the target PC when using the packaged launcher.

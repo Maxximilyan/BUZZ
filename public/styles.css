@@ -617,7 +617,7 @@ fieldset span {
   color: white;
 }
 #sounds span {
-  font-size: 15px;
+  font-size: clamp(13px, 3.8vw, 15px);
   font-weight: 600;
   gap: 6px;
 }
@@ -645,7 +645,7 @@ fieldset input:active + span {
 }
 @media (max-width: 355px) {
   #sounds span {
-    font-size: 13px;
+    font-size: 12px;
     gap: 4px;
   }
   #emojis {
@@ -666,5 +666,28 @@ fieldset input:active + span {
   }
   .player main:has(#joinView:not([hidden])) {
     padding: 12px 0;
+  }
+}
+
+@media (max-height: 740px) {
+  #joinForm {
+    gap: 12px;
+    margin-top: 12px;
+  }
+  #joinForm > label {
+    margin-bottom: -8px;
+  }
+  #sounds span,
+  #emojis span {
+    height: 44px;
+  }
+  .player main:has(#joinView:not([hidden])) {
+    padding: 10px 0;
+  }
+  #joinView h1 {
+    font-size: 28px;
+  }
+  #listenHint {
+    font-size: 13px;
   }
 }

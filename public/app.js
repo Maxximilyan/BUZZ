@@ -38,12 +38,18 @@ const words = {
   sound: ["Звук первого места", "First-place sound"],
   noPreview: ["Предпрослушивание недоступно", "Preview unavailable"],
   listen: ["Нажмите на звук, чтобы послушать", "Tap a sound to preview it"],
-  bell: ["Звонок", "Bell"],
-  arcade: ["Аркада", "Arcade"],
-  laser: ["Лазер", "Laser"],
-  drum: ["Барабан", "Drum"],
-  magic: ["Магия", "Magic"],
-  horn: ["Фанфары", "Fanfare"],
+  ding: ["Динь", "Ding"],
+  bubbles: ["Бульк", "Bubbles"],
+  sparkle: ["Искры", "Sparkle"],
+  duck: ["Уточка", "Squeak"],
+  spring: ["Пружина", "Boing"],
+  cat: ["Мяу", "Meow"],
+  xylophone: ["Ксилофон", "Mallets"],
+  cork: ["Пробка", "Cork"],
+  typebell: ["Дзынь", "Typebell"],
+  honk: ["Би-бип", "Beep beep"],
+  whistle: ["Свист", "Whistle"],
+  tada: ["Та-дам", "Ta-da"],
   enter: ["Войти в игру", "Join game"],
   ready: ["Знаете ответ? Нажмите кнопку", "Know the answer? Tap the button"],
   pending: ["Отправляем…", "Sending…"],
@@ -61,6 +67,7 @@ function track(id) {
 }
 function playCue(id) {
   try {
+    if ($("listenHint")) $("listenHint").textContent = t("listen");
     activeCue?.pause();
     const cue = (activeCue = track(id));
     cue.currentTime = 0;

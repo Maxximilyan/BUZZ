@@ -23,7 +23,20 @@ const emojis = [
   "🎯",
   "🍒",
 ];
-const sounds = ["bell", "arcade", "laser", "drum", "magic", "horn"];
+const sounds = [
+  "ding",
+  "bubbles",
+  "sparkle",
+  "duck",
+  "spring",
+  "cat",
+  "xylophone",
+  "cork",
+  "typebell",
+  "honk",
+  "whistle",
+  "tada",
+];
 type Player = {
   emoji: string;
   sound: string;

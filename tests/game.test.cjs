@@ -12,7 +12,7 @@ async function game(t, onWinner) {
     onResetHotkeyChange: () => false,
   });
   t.after(() => server.close());
-  return async (role = "player", token) => {
+  return async (role = "player", token, incremental = false) => {
     const socket = new WebSocket("ws://127.0.0.1:" + port + "/ws", {
       origin: "http://127.0.0.1:" + port,
     });
@@ -28,7 +28,7 @@ async function game(t, onWinner) {
         if (msg.type === type) return msg;
       }
     }
-    send({ type: "hello", role, token });
+    send({ type: "hello", role, token, incremental });
     const initial = await next();
     return {
       socket,
@@ -185,4 +185,53 @@ test("mobile audio supports probes, suffixes, open-ended ranges and retries", as
     (await fetch(url, { headers: { Range: "bytes=" + size + "-" } })).status,
     416,
   );
+});
+
+test("incremental host receives only new places, with full snapshots after reset and reconnect", async (t) => {
+  const open = await game(t);
+  const a = await open(),
+    b = await open();
+  await a.join("A");
+  await b.join("B");
+  const host = await open("host", undefined, true);
+  const legacy = await open("host");
+  for (const [i, player] of [a, b].entries()) {
+    player.send({ type: "buzz", round: 1 });
+    const msg = await host.next("standings");
+    assert.equal(msg.round, 1);
+    assert.equal(msg.from, i);
+    assert.equal(msg.players, undefined);
+    assert.deepEqual(msg.buzzes, (await legacy.next()).buzzes.slice(i));
+  }
+  const resumed = await open("host", undefined, true);
+  assert.deepEqual(
+    resumed.initial.buzzes.map((x) => x.playerName),
+    ["A", "B"],
+  );
+  host.send({ type: "reset", round: 1 });
+  assert.deepEqual((await resumed.next()).buzzes, []);
+  b.send({ type: "buzz", round: 2 });
+  const next = await resumed.next("standings");
+  assert.equal(next.from, 0);
+  assert.equal(next.round, 2);
+  assert.equal(next.buzzes[0].playerName, "B");
+});
+test("two tabs share a rank and only the last disconnect marks the player offline", async (t) => {
+  const open = await game(t);
+  const a = await open();
+  const token = await a.join("Twin");
+  const b = await open("player", token);
+  a.send({ type: "buzz", round: 1 });
+  assert.equal((await a.next()).rank, 1);
+  assert.equal((await b.next()).rank, 1);
+  a.socket.close();
+  await once(a.socket, "close");
+  const host = await open("host");
+  assert.equal(host.initial.players[0].connected, true);
+  assert.ok(!("sessions" in host.initial.players[0]));
+  b.socket.close();
+  assert.equal((await host.next()).players[0].connected, false);
+  const c = await open("player", token);
+  assert.equal(c.initial.rank, 1);
+  assert.equal((await host.next()).players[0].connected, true);
 });

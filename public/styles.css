@@ -440,7 +440,9 @@ form input {
 #buzzButton svg {
   fill: currentColor;
 }
-#buzzButton:active:enabled {
+#buzzButton:active:enabled,
+#buzzButton.sending {
+  opacity: 1;
   transform: translateY(5px);
   box-shadow: 0 2px #c5940d;
 }

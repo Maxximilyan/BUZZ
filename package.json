@@ -1,12 +1,13 @@
 {
   "name": "buzz",
-  "version": "0.5.0",
+  "version": "0.6.2",
   "description": "Local Wi-Fi buzzer app for quiz games.",
   "author": "BUZZ",
   "license": "UNLICENSED",
   "main": "dist/main.js",
   "private": true,
   "scripts": {
+    "benchmark": "npm run build && node tests/benchmark.cjs",
     "test": "npm run build && node --test tests/*.test.cjs",
     "dev": "npm run build && electron dist/main.js",
     "build": "tsc -p tsconfig.json",
@@ -33,7 +34,7 @@
       "output": "release"
     },
     "files": [
-      "dist/*.js",
+      "dist/{main,preload,lan,server,shortcut,updates}.js",
       "dist/BuzzUpdate.exe",
       "public/**/*",
       "package.json"

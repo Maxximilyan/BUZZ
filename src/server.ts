@@ -42,17 +42,20 @@ type Player = {
   sound: string;
   name: string;
   rank: number;
-  connected: boolean;
+  sessions: Set<Client>;
 };
 type Client = {
   socket: WebSocket;
   role?: ClientRole;
   player?: Player;
   alive: boolean;
+  incremental?: boolean;
+  sent: number;
 };
 type ClientMessage = {
   type: string;
   role?: ClientRole;
+  incremental?: boolean;
   token?: string;
   round?: number;
   name?: string;
@@ -105,6 +108,12 @@ export async function startBuzzServer(
   let started = 0;
   const clients = new Set<Client>();
 
+  const displays = new Set<Client>();
+  // Share reads between mobile range probes and the desktop sound player.
+  const audioPaths = new Set(
+    sounds.map((id) => path.join(publicDir, "sounds", id + ".wav")),
+  );
+  const audio = new Map<string, Promise<Buffer>>();
   const playerUrl = `http://${lanIp}:${port}/player`;
   const hostUrl = `http://127.0.0.1:${port}/host`;
   const overlayUrl = `http://${lanIp}:${port}/overlay`;
@@ -223,6 +232,21 @@ export async function startBuzzServer(
       return;
     }
 
+    if (audioPaths.has(filePath)) {
+      let clip = audio.get(filePath);
+      if (!clip) {
+        clip = fs.promises.readFile(filePath);
+        audio.set(filePath, clip);
+      }
+      clip.then(
+        (data) => serveAudio(request, response, data),
+        () => {
+          audio.delete(filePath);
+          response.writeHead(404).end();
+        },
+      );
+      return;
+    }
     fs.readFile(filePath, (error, data) => {
       if (error) {
         response.writeHead(404);
@@ -230,10 +254,6 @@ export async function startBuzzServer(
         return;
       }
 
-      if (path.extname(filePath) === ".wav") {
-        serveAudio(request, response, data);
-        return;
-      }
       response.writeHead(200, {
         "Content-Type":
           contentTypes[path.extname(filePath)] ?? "application/octet-stream",
@@ -255,7 +275,7 @@ export async function startBuzzServer(
       socket.close(1008);
       return;
     }
-    const client: Client = { socket, alive: true };
+    const client: Client = { socket, alive: true, sent: 0 };
     clients.add(client);
     socket.on("error", () => socket.terminate());
     socket.on("pong", () => {
@@ -263,11 +283,10 @@ export async function startBuzzServer(
     });
     socket.on("close", () => {
       clients.delete(client);
+      displays.delete(client);
       const player = client.player;
-      if (player && ![...clients].some((c) => c.player === player)) {
-        player.connected = false;
-        publish("host");
-      }
+      if (player && player.sessions.delete(client) && !player.sessions.size)
+        scheduleStandings(true);
     });
     socket.on("message", (raw) => {
       let msg: ClientMessage;
@@ -288,9 +307,13 @@ export async function startBuzzServer(
           client.role = "player";
           if (msg.token) client.player = players.get(msg.token);
           if (client.player) {
-            client.player.connected = true;
-            publish("host");
+            if (!client.player.sessions.size) scheduleStandings(true);
+            client.player.sessions.add(client);
           }
+        }
+        if (client.role !== "player") {
+          displays.add(client);
+          client.incremental = msg.incremental === true;
         }
         snapshot(client);
         return;
@@ -318,12 +341,12 @@ export async function startBuzzServer(
           sound:
             msg.sound && sounds.includes(msg.sound) ? msg.sound : sounds[0],
           rank: 0,
-          connected: true,
+          sessions: new Set([client]),
         };
         players.set(token, client.player);
         sendTo(client, { type: "joined", token });
         snapshot(client);
-        publish("host");
+        scheduleStandings(true);
         return;
       }
       const player = client.player;
@@ -338,7 +361,7 @@ export async function startBuzzServer(
             delta: Math.round(now - started),
           });
           if (player.rank === 1) options.onWinner?.(player.sound);
-          for (const c of clients) if (c.player === player) snapshot(c);
+          for (const c of player.sessions) snapshot(c);
           scheduleStandings();
         } else snapshot(client);
       }
@@ -355,31 +378,57 @@ export async function startBuzzServer(
         choices: c.player ? undefined : { emojis, sounds },
         rank: c.player?.rank,
       });
-    else if (c.role === "host")
+    else if (c.role === "host") {
+      c.sent = buzzes.length;
       sendTo(c, {
         type: "state",
         round,
-        players: [...players.values()],
+        players: Array.from(
+          players.values(),
+          ({ name, emoji, sound, rank, sessions }) => ({
+            name,
+            emoji,
+            sound,
+            rank,
+            connected: sessions.size > 0,
+          }),
+        ),
         buzzes,
       });
-    else if (c.role === "overlay")
+    } else if (c.role === "overlay") {
+      c.sent = Math.min(buzzes.length, 3);
       sendTo(c, { type: "state", round, buzzes: buzzes.slice(0, 3) });
+    }
   }
-  function publish(role: ClientRole) {
-    for (const c of clients) if (c.role === role) snapshot(c);
-  }
-  // Coalesce bursts without delaying the individual player's confirmation.
+  // Each display gets a full snapshot on hello/reset. WebSockets keep subsequent
+  // additions ordered. Older hosts can still request the original snapshots.
   let pending = false;
-  function scheduleStandings() {
+  let rosterChanged = false;
+  function scheduleStandings(roster = false) {
+    rosterChanged ||= roster;
     if (pending) return;
     pending = true;
     setImmediate(() => {
       pending = false;
-      publish("host");
-      publish("overlay");
+      for (const c of displays) {
+        if (c.role === "overlay") {
+          if (c.sent < Math.min(3, buzzes.length)) snapshot(c);
+        } else if (rosterChanged || !c.incremental) snapshot(c);
+        else if (c.sent < buzzes.length) {
+          sendTo(c, {
+            type: "standings",
+            round,
+            from: c.sent,
+            buzzes: buzzes.slice(c.sent),
+          });
+          c.sent = buzzes.length;
+        }
+      }
+      rosterChanged = false;
     });
   }
   function resetRound() {
+    rosterChanged = false;
     round++;
     buzzes.length = 0;
     for (const player of players.values()) player.rank = 0;
@@ -509,7 +558,7 @@ function serveAudio(
   const size = data.length;
   res.setHeader("Content-Type", "audio/wav");
   res.setHeader("Accept-Ranges", "bytes");
-  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Cache-Control", "private, max-age=3600");
   const match =
     req.method === "GET" && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
   if (match && (match[1] || match[2])) {

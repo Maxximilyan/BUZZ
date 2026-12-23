@@ -125,8 +125,13 @@ function previewSound() {
   // Keep playback on one media element and inside the original tap on iOS.
   try {
     cue.pause();
-    cue.src = "/sounds/" + id + ".wav";
-    cue.load();
+    const src = "/sounds/" + id + ".wav";
+    if (cue.getAttribute("src") === src && !cue.error && cue.readyState > 0) {
+      cue.currentTime = 0;
+    } else {
+      cue.src = src;
+      cue.load();
+    }
     cue.play()?.catch(failed);
   } catch {
     failed();
@@ -192,7 +197,8 @@ function connect() {
   const ws = (socket = new WebSocket("ws://" + location.host + "/ws"));
   deadline(6000);
   ws.onopen = () => {
-    if (ws === socket) send({ type: "hello", role, token });
+    if (ws === socket)
+      send({ type: "hello", role, token, incremental: role === "host" });
   };
   ws.onmessage = (e) => {
     if (ws !== socket) return;
@@ -201,6 +207,16 @@ function connect() {
     if (msg.type === "joined") {
       token = msg.token;
       store("buzzToken", token);
+    }
+    if (msg.type === "standings" && role === "host") {
+      // A reconnect always starts with a fresh snapshot.
+      if (state?.round !== msg.round || state.buzzes.length !== msg.from) {
+        disconnect();
+        return;
+      }
+      for (const buzz of msg.buzzes) state.buzzes.push(buzz);
+      renderQueue(msg.from);
+      return;
     }
     if (msg.type === "state") {
       state = msg;
@@ -270,6 +286,36 @@ function profileChoices({ emojis, sounds }) {
     }
   }
 }
+function renderQueue(from = 0) {
+  const host = role === "host";
+  const list = $("buzzList");
+  if (!from) list.replaceChildren();
+  for (let i = from; i < state.buzzes.length; i++) {
+    const buzz = state.buzzes[i];
+    const li = element("li", "");
+    li.append(
+      element("b", i + 1),
+      element("strong", buzz.emoji + " " + buzz.playerName),
+    );
+    if (!host || $("showTiming").checked) {
+      const clock = new Date(buzz.at).toISOString();
+      if (host || !i) {
+        const time = element(
+          "time",
+          clock.slice(11, 23) + (host ? " UTC" : ""),
+        );
+        time.title = clock;
+        li.append(time);
+      }
+      if (i) li.append(element("small", "+" + buzz.delta + " " + t("ms")));
+    }
+    list.append(li);
+  }
+  if (host) {
+    $("buzzCount").textContent = state.buzzes.length;
+    $("empty").hidden = !!state.buzzes.length;
+  }
+}
 function render() {
   if ($("connection")) {
     $("connection").textContent = t(connected ? "online" : "connecting");
@@ -286,6 +332,7 @@ function render() {
     $("playerName").textContent = joined ? state.emoji + " " + state.name : "";
     $("buzzButton").disabled =
       !connected || pending || !!state?.rank || !joined;
+    $("buzzButton").classList.toggle("sending", joined && pending);
     $("buzzButton").classList.toggle("done", !!state?.rank);
     $("buzzStatus").textContent = !connected
       ? t("connecting")
@@ -302,31 +349,8 @@ function render() {
     list.replaceChildren();
     return;
   }
-  list.replaceChildren(
-    ...state.buzzes.map((buzz, i) => {
-      const li = element("li", "");
-      li.append(
-        element("b", i + 1),
-        element("strong", buzz.emoji + " " + buzz.playerName),
-      );
-      if (!host || $("showTiming").checked) {
-        const clock = new Date(buzz.at).toISOString();
-        if (host || !i) {
-          const time = element(
-            "time",
-            clock.slice(11, 23) + (host ? " UTC" : ""),
-          );
-          time.title = clock;
-          li.append(time);
-        }
-        if (i) li.append(element("small", "+" + buzz.delta + " " + t("ms")));
-      }
-      return li;
-    }),
-  );
+  renderQueue();
   if (!host) return;
-  $("buzzCount").textContent = state.buzzes.length;
-  $("empty").hidden = !!state.buzzes.length;
   $("playerCount").textContent =
     state.players.filter((p) => p.connected).length +
     " / " +

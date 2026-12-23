@@ -66,7 +66,7 @@ release/
 Expected file name:
 
 ```text
-BUZZ-0.5.0-x64.exe
+BUZZ-0.6.2-x64.exe
 ```
 
 On launch, BUZZ creates a Windows desktop shortcut pointing to the portable file. Keep the file in a permanent folder. After moving or updating it, run the new file once to refresh the shortcut. Existing unrelated shortcuts are left alone.
@@ -114,6 +114,8 @@ npm run package
 
 Run `npm test` with Node 22+ to build and exercise round transitions, reconnects, ranking and overlay updates with simulated players.
 
+Run `npm run benchmark` to measure host WebSocket JSON bytes and overlay updates for 8, 32 and 64 players. It waits for each place before the next press to measure the cost of separate updates. It excludes the initial snapshot, WebSocket framing and network latency.
+
 ## Architecture
 
 - Electron main process starts a local HTTP/WebSocket server.
@@ -122,6 +124,7 @@ Run `npm test` with Node 22+ to build and exercise round transitions, reconnects
 - QR code points to `http://<LAN-IP>:3000/player`.
 - WebSocket `/ws` syncs players, buzzes, reset round, reconnects, and overlay.
 - Host controls and settings use 127.0.0.1 on the host computer. Use a trusted private LAN. Connections use HTTP without encryption.
+- The host loads the full queue on connection, roster changes and resets. During play, the desktop app receives and appends only new places. The overlay stops receiving queue updates after the top three until reset.
 - The server ranks received events in order. Deltas use a monotonic clock and include network delays. A phone shows its place only after server confirmation.
 - App config, including global reset hotkey, is stored in Electron user data.
 

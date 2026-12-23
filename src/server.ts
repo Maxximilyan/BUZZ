@@ -54,6 +54,7 @@ type Client = {
 };
 type ClientMessage = {
   team?: string;
+  teamNames?: string[];
   port?: number;
   type: string;
   role?: ClientRole;
@@ -132,7 +133,7 @@ export async function startBuzzServer(
     phase = "siWaiting";
     broadcast();
   }
-  function configure(port?: number) {
+  function configure(port?: number, teamNames?: string[]) {
     const old = si;
     si = undefined;
     if (old) void old.stop();
@@ -148,7 +149,6 @@ export async function startBuzzServer(
     siPort = port;
     phase = "siConnecting";
     clearTimeout(confirmation);
-    broadcast();
     si = new Simulator(port, {
       ready(names) {
         teams = names;
@@ -182,7 +182,8 @@ export async function startBuzzServer(
         broadcast();
       },
     });
-    void si.connect();
+    broadcast();
+    void si.connect(teamNames);
   }
 
   const playerUrl = `http://${lanIp}:${port}/player`;
@@ -385,7 +386,13 @@ export async function startBuzzServer(
           msg.port !== port &&
           phase !== "siConnecting"
         )
-          configure(msg.port);
+          configure(
+            msg.port,
+            Array.isArray(msg.teamNames) &&
+              msg.teamNames.every((n) => typeof n === "string")
+              ? msg.teamNames
+              : undefined,
+          );
         else snapshot(client);
         return;
       }

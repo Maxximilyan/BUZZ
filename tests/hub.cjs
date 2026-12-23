@@ -40,14 +40,12 @@ async function hub(names = ["Лисы", "Коты", "Совы"]) {
           });
         if (msg.target === "JoinGame2") {
           const { userName, gameId, role } = msg.arguments[0];
-          if (
-            !names.includes(userName) ||
-            seats.has(userName) ||
-            gameId !== 1 ||
-            role !== 1
-          )
+          let slot = names.indexOf(userName);
+          if (slot === -1) slot = names.findIndex((n) => !seats.has(n));
+          if (slot === -1 || seats.has(userName) || gameId !== 1 || role !== 1)
             reply(1);
           else {
+            names[slot] = userName;
             seats.set(userName, ws);
             reply(0);
           }

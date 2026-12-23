@@ -6,12 +6,50 @@ import {
 } from "@microsoft/signalr";
 
 type Seat = { name: string; role: number; isOnline: boolean };
+// Unnamed entries are available slots. WebNew assigns new names to the
+// first offline slot, so reserve exact name matches before new names.
+export function planSeats(seats: Seat[], requested: string[] = []) {
+  if (!seats.length) return "siSeats";
+  if (seats.some((p) => p.isOnline)) return "siBusy";
+  const named = seats.map((p) => p.name).filter((name) => name.trim());
+  const names = requested.length
+    ? requested.map((name) => name.trim())
+    : named.length
+      ? named
+      : Array.from(
+          { length: Math.min(seats.length, 2) },
+          (_, i) => "Команда " + (i + 1),
+        );
+  if (names.length > seats.length) return "siCapacity";
+  if (
+    names.some((name) => !name.trim() || /[\r\n]/.test(name)) ||
+    new Set(names.map((name) => name.trim().toLowerCase())).size !==
+      names.length
+  )
+    return "siNames";
+  return {
+    names,
+    joinOrder: [
+      ...names.filter((n) => named.includes(n)),
+      ...names.filter((n) => !named.includes(n)),
+    ],
+  };
+}
 type Events = {
   ready: (teams: string[]) => void;
   open: () => void;
   lock: () => void;
   confirmed: (team: string) => void;
-  lost: (reason: "siLost" | "siSeats" | "siFailed") => void;
+  lost: (
+    reason:
+      | "siLost"
+      | "siSeats"
+      | "siFailed"
+      | "siCapacity"
+      | "siBusy"
+      | "siNames"
+      | "siRejected",
+  ) => void;
 };
 
 // SImulator WebNew binds the player identity to a SignalR connection.
@@ -25,23 +63,19 @@ export class Simulator {
     private events: Events,
   ) {}
 
-  async connect() {
+  async connect(requested?: string[]) {
     const timeout = setTimeout(() => this.fail("siFailed"), 15000);
     try {
       const first = this.createLink();
       await first.start();
       const info = await first.invoke<{ persons: Seat[] }>("TryGetGameInfo", 1);
       const seats = info.persons.filter((p) => p.role === 1);
-      const teams = seats.map((p) => p.name);
-      if (
-        !teams.length ||
-        seats.some((p) => p.isOnline || !p.name.trim()) ||
-        new Set(teams.map((n) => n.trim().toLowerCase())).size !== teams.length
-      ) {
-        this.fail("siSeats");
+      const plan = planSeats(seats, requested);
+      if (typeof plan === "string") {
+        this.fail(plan);
         return;
       }
-      for (const [i, team] of teams.entries()) {
+      for (const [i, team] of plan.joinOrder.entries()) {
         if (this.stopped) return;
         const hub = i === 0 ? first : this.createLink();
         this.links.set(team, hub);
@@ -63,13 +97,13 @@ export class Simulator {
           sex: 0,
         });
         if (status !== 0) {
-          this.fail("siSeats");
+          this.fail("siRejected");
           return;
         }
       }
       if (this.stopped) return;
       this.connected = true;
-      this.events.ready(teams);
+      this.events.ready(plan.names);
     } catch {
       this.fail("siFailed");
     } finally {

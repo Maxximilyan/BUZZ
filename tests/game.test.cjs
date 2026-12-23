@@ -291,3 +291,28 @@ test("SImulator: unconfirmed press stays silent, closes and cannot leak into nex
   assert.deepEqual(hub.presses, ["B"]);
   assert.deepEqual(cues, []);
 });
+
+for (const [label, names, teamNames, expected] of [
+  ["empty seats", Array(10).fill(""), undefined, ["Команда 1", "Команда 2"]],
+  ["named and empty seats", ["A", "B", "", ""], undefined, ["A", "B"]],
+  [
+    "reserve existing name before new one",
+    ["B", "", ""],
+    ["A", "B"],
+    ["A", "B"],
+  ],
+]) {
+  test("SImulator: " + label, async (t) => {
+    const hub = await require("./hub.cjs")(names);
+    t.after(() => hub.close());
+    const open = await game(t),
+      host = await open("host");
+    host.send({ type: "simulator", port: hub.port, teamNames });
+    assert.equal((await host.next()).sync.phase, "siConnecting");
+    const state = await host.next();
+    assert.equal(state.sync.phase, "siWaiting");
+    assert.deepEqual(state.sync.teams, expected);
+    assert.deepEqual([...hub.seats.keys()].sort(), [...expected].sort());
+    assert.deepEqual(names.filter(Boolean).sort(), [...expected].sort());
+  });
+}

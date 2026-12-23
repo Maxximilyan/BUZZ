@@ -5,14 +5,25 @@ const words = {
   changeTeam: ["Сменить команду", "Switch team"],
   siRound: ["Старт", "Start"],
   siGuide: [
-    "На этом ПК в СИмуляторе включите «Кнопки → Веб-доступ» и показ рамки. Создайте по одному свободному месту с уникальным названием для каждой команды. Подключите BUZZ до первого вопроса.",
-    "On this PC, enable Web access and the question border in SImulator. Create one free seat with a distinct name per team. Connect before the first question.",
+    "На этом ПК включите в СИмуляторе «Кнопки → Веб-доступ» и показ рамки. Подключите BUZZ до первого вопроса.",
+    "Enable Web access and the question border in SImulator on this PC before the first question.",
+  ],
+  siTeamsLabel: [
+    "Названия команд · по одному в строке",
+    "Team names · one per line",
+  ],
+  siNamingHelp: [
+    "Оставьте пустым, чтобы взять имена из СИмулятора. Если все места пустые, BUZZ создаст две команды. Свои названия заменят имена на свободных местах.",
+    "Leave blank to use existing names, or two teams if all seats are unnamed. Custom names replace names on free seats.",
   ],
   siPort: ["Порт веб-доступа", "Web access port"],
   siConnect: ["Подключить", "Connect"],
   siOff: ["Вернуться в обычный режим", "Return to standalone mode"],
   siConnecting: ["Подключение…", "Connecting…"],
-  siWaiting: ["Ждём сигнала СИмулятора", "Waiting for SImulator"],
+  siWaiting: [
+    "Подключено · Ждём рамку СИмулятора",
+    "Connected · Waiting for the SImulator frame",
+  ],
   siOpen: ["Можно нажимать", "Buzz now"],
   siPending: ["Ждём подтверждения", "Awaiting confirmation"],
   siConfirmed: ["Отвечает", "Answering"],
@@ -20,8 +31,21 @@ const words = {
   siLost: ["Связь с СИмулятором потеряна", "SImulator disconnected"],
   siFailed: ["Проверьте веб-доступ и порт", "Check Web access and port"],
   siSeats: [
-    "Нужны свободные места с разными именами",
-    "Use free seats with unique names",
+    "Сначала добавьте игровые места в СИмуляторе.",
+    "Add player seats in SImulator first.",
+  ],
+  siBusy: [
+    "Есть занятые места. Отключите другие веб-кнопки и повторите подключение.",
+    "Disconnect other web buttons before connecting BUZZ.",
+  ],
+  siNames: ["Укажите разные названия команд.", "Enter unique team names."],
+  siCapacity: [
+    "Не хватает мест. Добавьте игроков в СИмуляторе или сократите список.",
+    "Add player seats in SImulator or shorten the team list.",
+  ],
+  siRejected: [
+    "СИмулятор отклонил регистрацию. Проверьте места и названия.",
+    "SImulator rejected registration. Check the seats and team names.",
   ],
   siOrder: ["Порядок команд", "Team order"],
   choose: ["Ваша команда", "Your team"],
@@ -310,10 +334,20 @@ function showSync(sync) {
   $("siStatus").hidden = !enabled;
   $("siDisconnect").hidden = !enabled;
   $("siConnect").hidden =
-    enabled && !["siFailed", "siLost", "siSeats"].includes(sync.phase);
+    enabled &&
+    ![
+      "siFailed",
+      "siLost",
+      "siSeats",
+      "siBusy",
+      "siNames",
+      "siCapacity",
+      "siRejected",
+    ].includes(sync.phase);
+  $("siNaming").hidden = $("siConnect").hidden;
   $("siPort").disabled = $("siConnect").hidden;
   $("siConnect").disabled = !connected || pending;
-  if (sync) $("siPort").placeholder = sync.port;
+  if (sync && $("siPort").disabled) $("siPort").value = sync.port;
   $("orderTitle").textContent = t(enabled ? "siOrder" : "order");
   const status = sync
     ? t(sync.phase) + (sync.phase === "siConfirmed" ? " · " + sync.leader : "")
@@ -537,7 +571,11 @@ if (role === "host") {
     const input = $("siPort");
     if (!input.reportValidity()) return;
     store("siPort", input.value);
-    action({ type: "simulator", port: input.valueAsNumber });
+    const teamNames = $("siNames")
+      .value.split("\n")
+      .map((n) => n.trim())
+      .filter(Boolean);
+    action({ type: "simulator", port: input.valueAsNumber, teamNames });
   };
   $("siDisconnect").onclick = () => action({ type: "simulator", port: 0 });
   $("showTiming").checked = read("buzzShowTiming") !== "false";

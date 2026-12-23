@@ -643,9 +643,9 @@ fieldset span {
   line-height: 1.12;
   text-align: center;
   padding: 0 4px;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   font-weight: 600;
-  gap: 6px;
+  gap: 5px;
 }
 #sounds span::before {
   flex-shrink: 0;
@@ -696,7 +696,8 @@ fieldset input:active + span {
 @media (max-width: 355px) {
   #sounds span {
     font-size: 12px;
-    gap: 4px;
+    padding: 0 2px;
+    gap: 3px;
   }
   #emojis {
     gap: 3px;

@@ -1,4 +1,3 @@
-import { Simulator } from "./simulator";
 import { randomUUID } from "node:crypto";
 import http from "node:http";
 import fs from "node:fs";
@@ -39,7 +38,6 @@ const sounds = [
   "tada",
 ];
 type Player = {
-  team?: string;
   emoji: string;
   sound: string;
   name: string;
@@ -53,9 +51,6 @@ type Client = {
   alive: boolean;
 };
 type ClientMessage = {
-  team?: string;
-  teamNames?: string[];
-  port?: number;
   type: string;
   role?: ClientRole;
   token?: string;
@@ -104,87 +99,11 @@ export async function startBuzzServer(
   const buzzes: {
     emoji: string;
     playerName: string;
-    team?: string;
     at: number;
     delta: number;
   }[] = [];
   let started = 0;
   const clients = new Set<Client>();
-
-  let si: Simulator | undefined;
-  let teams: string[] = [];
-  let phase = "off";
-  let siPort = 80;
-  let attempt = 0;
-  let first: Player | undefined;
-  let confirmation: NodeJS.Timeout | undefined;
-  function broadcast() {
-    for (const c of clients) snapshot(c);
-  }
-  function clearQueue() {
-    clearTimeout(confirmation);
-    first = undefined;
-    round++;
-    buzzes.length = 0;
-    for (const player of players.values()) player.rank = 0;
-  }
-  function lock() {
-    clearTimeout(confirmation);
-    phase = "siWaiting";
-    broadcast();
-  }
-  function configure(port?: number, teamNames?: string[]) {
-    const old = si;
-    si = undefined;
-    if (old) void old.stop();
-    if (!port) {
-      teams = [];
-      phase = "off";
-      for (const player of players.values()) delete player.team;
-      clearQueue();
-      broadcast();
-      return;
-    }
-    attempt = 0;
-    siPort = port;
-    phase = "siConnecting";
-    clearTimeout(confirmation);
-    si = new Simulator(port, {
-      ready(names) {
-        teams = names;
-        for (const player of players.values())
-          if (!teams.includes(player.team || "")) delete player.team;
-        clearQueue();
-        lock();
-      },
-      open() {
-        attempt++;
-        clearQueue();
-        phase = "siOpen";
-        broadcast();
-      },
-      lock,
-      confirmed(team) {
-        if (
-          !first ||
-          first.team !== team ||
-          !["siPending", "siUnconfirmed"].includes(phase)
-        )
-          return;
-        clearTimeout(confirmation);
-        phase = "siConfirmed";
-        options.onWinner?.(first.sound);
-        broadcast();
-      },
-      lost(reason) {
-        clearTimeout(confirmation);
-        phase = reason;
-        broadcast();
-      },
-    });
-    broadcast();
-    void si.connect(teamNames);
-  }
 
   const playerUrl = `http://${lanIp}:${port}/player`;
   const hostUrl = `http://127.0.0.1:${port}/host`;
@@ -376,26 +295,6 @@ export async function startBuzzServer(
         snapshot(client);
         return;
       }
-      if (client.role === "host" && msg.type === "simulator") {
-        if (msg.port === 0) configure();
-        else if (
-          typeof msg.port === "number" &&
-          Number.isInteger(msg.port) &&
-          msg.port >= 1 &&
-          msg.port <= 65535 &&
-          msg.port !== port &&
-          phase !== "siConnecting"
-        )
-          configure(
-            msg.port,
-            Array.isArray(msg.teamNames) &&
-              msg.teamNames.every((n) => typeof n === "string")
-              ? msg.teamNames
-              : undefined,
-          );
-        else snapshot(client);
-        return;
-      }
       if (
         client.role === "host" &&
         msg.type === "reset" &&
@@ -413,13 +312,12 @@ export async function startBuzzServer(
       ) {
         const token = randomUUID();
         client.player = {
-          team: teams.find((t) => t === msg.team),
           name: msg.name.trim().slice(0, 32),
           emoji:
             msg.emoji && emojis.includes(msg.emoji) ? msg.emoji : emojis[0],
           sound:
             msg.sound && sounds.includes(msg.sound) ? msg.sound : sounds[0],
-          rank: msg.team ? buzzes.findIndex((b) => b.team === msg.team) + 1 : 0,
+          rank: 0,
           connected: true,
         };
         players.set(token, client.player);
@@ -429,92 +327,28 @@ export async function startBuzzServer(
         return;
       }
       const player = client.player;
-      if (msg.type === "team" && player) {
-        if (
-          (!player.team || phase === "siWaiting") &&
-          msg.team &&
-          teams.includes(msg.team)
-        ) {
-          player.team = msg.team;
-          player.rank = buzzes.findIndex((b) => b.team === player.team) + 1;
-          broadcast();
-        } else snapshot(client);
-        return;
-      }
       if (msg.type === "buzz" && player) {
-        if (
-          si &&
-          (!player.team ||
-            !["siOpen", "siPending", "siConfirmed", "siUnconfirmed"].includes(
-              phase,
-            ))
-        ) {
-          snapshot(client);
-          return;
-        }
         if (msg.round === round && !player.rank) {
-          if (si) {
-            const index = buzzes.findIndex((b) => b.team === player.team);
-            if (index >= 0) {
-              player.rank = index + 1;
-              snapshot(client);
-              return;
-            }
-          }
           const now = performance.now();
           if (!buzzes.length) started = now;
           player.rank = buzzes.push({
-            team: player.team,
             playerName: player.name,
             emoji: player.emoji,
             at: Date.now(),
             delta: Math.round(now - started),
           });
-          if (si && player.team) {
-            for (const teammate of players.values())
-              if (teammate.team === player.team) teammate.rank = player.rank;
-            if (player.rank === 1) {
-              first = player;
-              phase = "siPending";
-              si.press(player.team);
-              confirmation = setTimeout(() => {
-                if (phase === "siPending") {
-                  phase = "siUnconfirmed";
-                  broadcast();
-                }
-              }, 2000);
-            }
-            // Send the first two positions to every phone, including spectators on other teams.
-            if (player.rank <= 2) publish("player");
-            else
-              for (const c of clients)
-                if (c.player?.team === player.team) snapshot(c);
-          } else {
-            if (player.rank === 1) options.onWinner?.(player.sound);
-            for (const c of clients) if (c.player === player) snapshot(c);
-          }
+          if (player.rank === 1) options.onWinner?.(player.sound);
+          for (const c of clients) if (c.player === player) snapshot(c);
           scheduleStandings();
         } else snapshot(client);
       }
     });
   });
   function snapshot(c: Client) {
-    const sync = si
-      ? {
-          phase,
-          teams,
-          port: siPort,
-          attempt,
-          leader: buzzes[0]?.team,
-          second: buzzes[1]?.team,
-        }
-      : undefined;
     if (c.role === "player")
       sendTo(c, {
         type: "state",
         round,
-        sync,
-        team: c.player?.team,
         name: c.player?.name,
         emoji: c.player?.emoji,
         sound: c.player?.sound,
@@ -525,12 +359,11 @@ export async function startBuzzServer(
       sendTo(c, {
         type: "state",
         round,
-        sync,
         players: [...players.values()],
         buzzes,
       });
     else if (c.role === "overlay")
-      sendTo(c, { type: "state", round, sync, buzzes: buzzes.slice(0, 3) });
+      sendTo(c, { type: "state", round, buzzes: buzzes.slice(0, 3) });
   }
   function publish(role: ClientRole) {
     for (const c of clients) if (c.role === role) snapshot(c);
@@ -547,8 +380,10 @@ export async function startBuzzServer(
     });
   }
   function resetRound() {
-    if (!si) clearQueue();
-    broadcast();
+    round++;
+    buzzes.length = 0;
+    for (const player of players.values()) player.rank = 0;
+    for (const c of clients) snapshot(c);
   }
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -576,8 +411,6 @@ export async function startBuzzServer(
     close: () =>
       new Promise((resolve, reject) => {
         clearInterval(heartbeat);
-        clearTimeout(confirmation);
-        void si?.stop();
         for (const socket of wss.clients) socket.terminate();
         wss.close(() => {
           server.close((error) => {

@@ -49,19 +49,9 @@
           <button class="primary" id="enter" disabled data-t="enter"></button>
         </form>
       </section>
-      <section id="chooseTeam" hidden>
-        <h1 data-t="choose"></h1>
-        <div id="teamOptions"></div>
-      </section>
       <section id="buzzView" hidden>
         <div>
           <p id="playerName"></p>
-          <button
-            hidden
-            type="button"
-            id="switchTeam"
-            data-t="changeTeam"
-          ></button>
           <button
             id="replay"
             class="preview"
@@ -77,10 +67,7 @@
             >BUZZ</span
           >
         </button>
-        <div class="feedback">
-          <p id="buzzStatus" role="status"></p>
-          <div id="podium" hidden></div>
-        </div>
+        <p id="buzzStatus" role="status"></p>
       </section>
     </main>
     <audio id="previewAudio" preload="auto" playsinline></audio>

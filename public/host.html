@@ -16,7 +16,6 @@
         ><svg viewBox="0 0 32 32" aria-hidden="true">
           <path d="M14 1h15L18 13h10L5 32l7-15H3Z" /></svg
         >BUZZ</span
-      ><button id="siButton">СИмулятор</button
       ><span id="connection" role="status"></span
       ><button id="language" aria-label="Русский / English">EN</button>
     </header>
@@ -29,8 +28,7 @@
           data-t="overlay"
         ></button>
         <button id="settings" data-t="settings"></button>
-        <button id="siStatus" hidden></button
-        ><button class="primary" id="resetButton" disabled>
+        <button class="primary" id="resetButton" disabled>
           <svg viewBox="0 0 24 24">
             <path d="M3 12a9 9 0 1 0 3-6L3 9m0-6v6h6" /></svg
           ><span data-t="next"></span><kbd id="shortcut"></kbd>
@@ -39,7 +37,7 @@
       <div class="grid">
         <section class="card order">
           <div class="row">
-            <h2 id="orderTitle" data-t="order"></h2>
+            <h2 data-t="order"></h2>
             <span id="buzzCount"></span
             ><label
               ><input type="checkbox" id="showTiming" /><span
@@ -88,35 +86,6 @@
         </aside>
       </div>
     </main>
-    <dialog id="siDialog">
-      <button class="close" aria-label="Закрыть / Close">×</button>
-      <h2>SImulator</h2>
-      <p data-t="siGuide"></p>
-      <div id="siNaming">
-        <label for="siNames" data-t="siTeamsLabel"></label>
-        <textarea
-          id="siNames"
-          rows="2"
-          maxlength="480"
-          placeholder="Команда 1&#10;Команда 2"
-        ></textarea>
-        <p data-t="siNamingHelp"></p>
-      </div>
-      <label for="siPort" data-t="siPort"></label>
-      <div class="row">
-        <input
-          id="siPort"
-          type="number"
-          min="1"
-          max="65535"
-          value="80"
-          required
-        /><button class="primary" id="siConnect" data-t="siConnect"></button>
-      </div>
-      <p id="siMessage" role="status"></p>
-      <ul id="siTeams"></ul>
-      <button id="siDisconnect" hidden data-t="siOff"></button>
-    </dialog>
     <dialog id="prefs">
       <button class="close" aria-label="Закрыть / Close">×</button>
       <h2 data-t="settings"></h2>

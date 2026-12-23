@@ -2,58 +2,6 @@
 const role = document.body.className;
 const $ = (id) => document.getElementById(id);
 const words = {
-  changeTeam: ["Сменить команду", "Switch team"],
-  siRound: ["Старт", "Start"],
-  siGuide: [
-    "На этом ПК включите в СИмуляторе «Кнопки → Веб-доступ» и показ рамки. Подключите BUZZ до первого вопроса.",
-    "Enable Web access and the question border in SImulator on this PC before the first question.",
-  ],
-  siTeamsLabel: [
-    "Названия команд · по одному в строке",
-    "Team names · one per line",
-  ],
-  siNamingHelp: [
-    "Оставьте пустым, чтобы взять имена из СИмулятора. Если все места пустые, BUZZ создаст две команды. Свои названия заменят имена на свободных местах.",
-    "Leave blank to use existing names, or two teams if all seats are unnamed. Custom names replace names on free seats.",
-  ],
-  siPort: ["Порт веб-доступа", "Web access port"],
-  siConnect: ["Подключить", "Connect"],
-  siOff: ["Вернуться в обычный режим", "Return to standalone mode"],
-  siConnecting: ["Подключение…", "Connecting…"],
-  siWaiting: [
-    "Подключено · Ждём рамку СИмулятора",
-    "Connected · Waiting for the SImulator frame",
-  ],
-  siOpen: ["Можно нажимать", "Buzz now"],
-  siPending: ["Ждём подтверждения", "Awaiting confirmation"],
-  siConfirmed: ["Отвечает", "Answering"],
-  siUnconfirmed: ["Нет подтверждения", "No confirmation"],
-  siLost: ["Связь с СИмулятором потеряна", "SImulator disconnected"],
-  siFailed: ["Проверьте веб-доступ и порт", "Check Web access and port"],
-  siSeats: [
-    "Сначала добавьте игровые места в СИмуляторе.",
-    "Add player seats in SImulator first.",
-  ],
-  siBusy: [
-    "Есть занятые места. Отключите другие веб-кнопки и повторите подключение.",
-    "Disconnect other web buttons before connecting BUZZ.",
-  ],
-  siNames: ["Укажите разные названия команд.", "Enter unique team names."],
-  siCapacity: [
-    "Не хватает мест. Добавьте игроков в СИмуляторе или сократите список.",
-    "Add player seats in SImulator or shorten the team list.",
-  ],
-  siRejected: [
-    "СИмулятор отклонил регистрацию. Проверьте места и названия.",
-    "SImulator rejected registration. Check the seats and team names.",
-  ],
-  siOrder: ["Порядок команд", "Team order"],
-  choose: ["Ваша команда", "Your team"],
-  yourTurn: ["Ваша команда отвечает!", "Your team answers!"],
-  teamRank: ["Место команды", "Team rank"],
-  queued: ["Занять место в очереди", "Join the queue"],
-  siActive: ["СИмулятор", "SImulator"],
-
   check: ["Проверить обновления", "Check for updates"],
   checking: ["Проверяем GitHub…", "Checking GitHub…"],
   available: [
@@ -322,103 +270,20 @@ function profileChoices({ emojis, sounds }) {
     }
   }
 }
-function showSync(sync) {
-  const enabled = !!sync;
-  $("siButton").textContent = t("siActive");
-  $("siButton").classList.toggle(
-    "on",
-    enabled &&
-      ["siWaiting", "siOpen", "siPending", "siConfirmed"].includes(sync.phase),
-  );
-  $("resetButton").hidden = enabled;
-  $("siStatus").hidden = !enabled;
-  $("siDisconnect").hidden = !enabled;
-  $("siConnect").hidden =
-    enabled &&
-    ![
-      "siFailed",
-      "siLost",
-      "siSeats",
-      "siBusy",
-      "siNames",
-      "siCapacity",
-      "siRejected",
-    ].includes(sync.phase);
-  $("siNaming").hidden = $("siConnect").hidden;
-  $("siPort").disabled = $("siConnect").hidden;
-  $("siConnect").disabled = !connected || pending;
-  if (sync && $("siPort").disabled) $("siPort").value = sync.port;
-  $("orderTitle").textContent = t(enabled ? "siOrder" : "order");
-  const status = sync
-    ? t(sync.phase) + (sync.phase === "siConfirmed" ? " · " + sync.leader : "")
-    : "";
-  $("siStatus").textContent = status;
-  $("siStatus").title = status;
-  $("siMessage").textContent = status;
-  $("siTeams").replaceChildren(
-    ...(sync?.teams || []).map((team) => {
-      const li = element("li", "");
-      li.append(
-        element("strong", team),
-        element(
-          "small",
-          state.players.filter((p) => p.team === team && p.connected).length +
-            " " +
-            t("online"),
-        ),
-      );
-      return li;
-    }),
-  );
-}
-let picking = false;
 function render() {
   if ($("connection")) {
     $("connection").textContent = t(connected ? "online" : "connecting");
     $("connection").classList.toggle("on", connected);
   }
-  if ($("round")) {
-    $("round").previousElementSibling.textContent = t(
-      state?.sync ? "siRound" : "round",
-    );
-    $("round").textContent = state?.sync
-      ? state.sync.attempt || "—"
-      : state?.round || 1;
-  }
+  if ($("round")) $("round").textContent = state?.round || 1;
   if (role === "player") {
     if (state?.choices) profileChoices(state.choices);
     const joined = !!state?.name;
     if ($("previewAudio").paused) previewLabel();
     $("joinView").hidden = joined;
-    const sync = state?.sync;
-    if (sync?.phase !== "siWaiting") picking = false;
-    const pick = joined && !!sync?.teams.length && (!state.team || picking);
-    $("switchTeam").hidden = !(sync?.phase === "siWaiting" && state.team);
-    const podium = $("podium");
-    podium.hidden = !sync?.leader;
-    podium.replaceChildren(
-      ...[sync?.leader, sync?.second]
-        .filter(Boolean)
-        .map((name, i) => element("span", i + 1 + " · " + name)),
-    );
-    $("chooseTeam").hidden = !pick;
-    if (pick)
-      $("teamOptions").replaceChildren(
-        ...sync.teams.map((team) => {
-          const btn = element("button", team);
-          btn.disabled = !connected || pending;
-          btn.onclick = () => {
-            picking = false;
-            action({ type: "team", team });
-          };
-          return btn;
-        }),
-      );
-    $("buzzView").hidden = !joined || pick;
+    $("buzzView").hidden = !joined;
     $("enter").disabled = !connected || pending || !$("nameInput").value.trim();
-    $("playerName").textContent = joined
-      ? state.emoji + " " + state.name + (state.team ? " · " + state.team : "")
-      : "";
+    $("playerName").textContent = joined ? state.emoji + " " + state.name : "";
     $("buzzButton").disabled =
       !connected || pending || !!state?.rank || !joined;
     $("buzzButton").classList.toggle("done", !!state?.rank);
@@ -427,40 +292,11 @@ function render() {
       : state?.rank
         ? t("accepted") + state.rank
         : t(pending ? "pending" : "ready");
-    if (sync) {
-      const open = [
-        "siOpen",
-        "siPending",
-        "siConfirmed",
-        "siUnconfirmed",
-      ].includes(sync.phase);
-      $("buzzButton").disabled ||= !open || !state.team;
-      $("buzzButton").classList.toggle(
-        "done",
-        state.rank === 1 && sync.phase === "siConfirmed",
-      );
-      if (connected) {
-        const status =
-          sync.phase === "siConfirmed"
-            ? state.rank === 1
-              ? t("yourTurn")
-              : t("siConfirmed") + " · " + sync.leader
-            : t(sync.phase);
-        $("buzzStatus").textContent =
-          status +
-          (state.rank > 0
-            ? " · " + t("teamRank") + " " + state.rank
-            : open && sync.leader
-              ? " · " + t("queued")
-              : "");
-      }
-    }
     return;
   }
   if (role === "host") $("resetButton").disabled = !connected || pending;
   if (!state) return;
   const host = role === "host";
-  if (host) showSync(state.sync);
   const list = $("buzzList");
   if (!host && !connected) {
     list.replaceChildren();
@@ -471,15 +307,8 @@ function render() {
       const li = element("li", "");
       li.append(
         element("b", i + 1),
-        element("strong", buzz.emoji + " " + (buzz.team || buzz.playerName)),
+        element("strong", buzz.emoji + " " + buzz.playerName),
       );
-      if (buzz.team) {
-        li.querySelector("strong").append(
-          element("small", buzz.playerName, "member"),
-        );
-        if (!host && i === 0 && state.sync?.phase === "siConfirmed")
-          li.querySelector("b").textContent = "✓";
-      }
       if (!host || $("showTiming").checked) {
         const clock = new Date(buzz.at).toISOString();
         if (host || !i) {
@@ -507,10 +336,7 @@ function render() {
     ...state.players.map((p) => {
       const li = element("li", "");
       li.append(
-        element(
-          "strong",
-          p.emoji + " " + p.name + (p.team ? " · " + p.team : ""),
-        ),
+        element("strong", p.emoji + " " + p.name),
         element(
           "small",
           t(p.connected ? "online" : "offline"),
@@ -532,10 +358,6 @@ function action(msg) {
   render();
 }
 if (role === "player") {
-  $("switchTeam").onclick = () => {
-    picking = true;
-    render();
-  };
   $("listenHint").onclick = $("replay").onclick = previewSound;
   $("nameInput").value = read("buzzPlayerName") || "";
   $("nameInput").oninput = render;
@@ -564,20 +386,6 @@ if (role === "player") {
 }
 if (role === "host") {
   window.buzzDesktop?.onWinner(playCue);
-  $("siPort").value = read("siPort") || "80";
-  $("siButton").onclick = $("siStatus").onclick = () =>
-    $("siDialog").showModal();
-  $("siConnect").onclick = () => {
-    const input = $("siPort");
-    if (!input.reportValidity()) return;
-    store("siPort", input.value);
-    const teamNames = $("siNames")
-      .value.split("\n")
-      .map((n) => n.trim())
-      .filter(Boolean);
-    action({ type: "simulator", port: input.valueAsNumber, teamNames });
-  };
-  $("siDisconnect").onclick = () => action({ type: "simulator", port: 0 });
   $("showTiming").checked = read("buzzShowTiming") !== "false";
   $("showTiming").onchange = (e) => {
     store("buzzShowTiming", e.target.checked);

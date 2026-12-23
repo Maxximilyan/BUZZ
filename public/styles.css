@@ -454,7 +454,7 @@ form input {
   font-size: 18px;
   font-weight: 600;
 }
-.done + .feedback #buzzStatus {
+.done + #buzzStatus {
   color: #66dfab;
 }
 .overlay {
@@ -736,112 +736,4 @@ fieldset input:active + span {
 #progress {
   accent-color: var(--yellow);
   margin-bottom: 12px;
-}
-
-#siButton {
-  margin-left: 12px;
-}
-#siPort {
-  width: 112px;
-}
-#siDialog .row {
-  margin-top: 8px;
-}
-#siTeams {
-  max-height: 32vh;
-}
-#siDisconnect {
-  margin-top: 16px;
-  width: 100%;
-}
-#siStatus {
-  display: block;
-  max-width: 32vw;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--yellow);
-}
-#teamOptions {
-  display: grid;
-  gap: 12px;
-  margin-top: 24px;
-}
-#teamOptions button {
-  min-height: 60px;
-  font-size: 20px;
-  overflow-wrap: anywhere;
-}
-ol strong .member {
-  display: block;
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 14px;
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: left;
-}
-.overlay ol strong {
-  line-height: 1.15;
-}
-#buzzStatus {
-  overflow-wrap: anywhere;
-}
-
-#podium {
-  display: flex;
-  gap: 14px;
-  justify-content: center;
-  margin-top: 10px;
-  color: var(--muted);
-}
-#podium span {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-#podium span:first-child {
-  color: var(--yellow);
-  font-weight: 700;
-}
-#switchTeam {
-  margin: 0 4px 6px;
-  padding: 0 8px;
-  font-size: 14px;
-}
-@media (orientation: landscape) and (max-height: 540px) {
-  #buzzView .feedback {
-    align-self: start;
-  }
-}
-@media (max-width: 360px) {
-  #replay,
-  #switchTeam {
-    font-size: 13px;
-    padding-inline: 5px;
-  }
-}
-
-#siNames {
-  display: block;
-  width: 100%;
-  margin-top: 6px;
-  background: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px 14px;
-  color: inherit;
-  font: inherit;
-  resize: vertical;
-}
-#siNaming p {
-  font-size: 14px;
-  margin: 6px 0 14px;
-}
-#siMessage {
-  overflow-wrap: anywhere;
-}
-#siDialog {
-  max-height: 94vh;
 }

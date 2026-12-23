@@ -50,6 +50,16 @@ Important: Windows Firewall may ask for network permission. Allow access for **P
 
 The host PC may be connected by Ethernet while phones use Wi-Fi. This is fine if both are on the same LAN. If VPN is enabled, the QR code may use the wrong IP; disable VPN or make sure the link uses a local address like `192.168.x.x`.
 
+## SImulator team buttons (experimental)
+
+This mode targets the [SImulator 3.5.0 WebNew hub](https://github.com/VladimirKhil/SI/tree/simulator-v3.5.0/src/SImulator/SImulator/Implementation/ButtonManagers/WebNew) on the same Windows PC. It does not read or change scores.
+
+1. In SImulator, create one named player seat per team (or per person for solo play). Use distinct names. Enable **Кнопки → Веб-доступ** and **Показывать рамку в момент, когда можно нажимать на кнопку**. Start the web server. Leave the seats free and note the port.
+2. Before opening a question, click **СИмулятор** in BUZZ, enter that port and connect. BUZZ takes all player seats. Players scan the BUZZ QR code, enter their nicknames and choose a team. Multiple phones may select the same team.
+3. Each SImulator `TRY` starts a fresh race. BUZZ counts the first arrival from each team and forwards only the leading team's press. Other teams can still register their order until the signal closes. `ORAL_ANSWER` confirms the winner and triggers the sound. If confirmation is missing, the arrival order alone does not mean SImulator accepted the team.
+4. The overlay shows the first three teams with their fastest member. Phones show the first two teams. Network delay affects the order. A new opening after a wrong answer starts a fresh race without forwarding the previous runner-up. SImulator handles eligibility.
+5. The connection status appears in place of reset. F9 does not reset a synchronized race. Reconnect manually after a disconnect, or switch back to standalone mode. Test a practice question before playing.
+
 ## Build Windows Launcher
 
 ```bash
@@ -66,7 +76,7 @@ release/
 Expected file name:
 
 ```text
-BUZZ-0.5.0-x64.exe
+BUZZ-0.6.0-x64.exe
 ```
 
 On launch, BUZZ creates a Windows desktop shortcut pointing to the portable file. Keep the file in a permanent folder. After moving or updating it, run the new file once to refresh the shortcut. Existing unrelated shortcuts are left alone.

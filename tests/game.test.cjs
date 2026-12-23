@@ -186,3 +186,108 @@ test("mobile audio supports probes, suffixes, open-ended ranges and retries", as
     416,
   );
 });
+
+test("SImulator: one signal per team race, independent queue and official confirmation", async (t) => {
+  const hub = await require("./hub.cjs")();
+  t.after(() => hub.close());
+  const played = [];
+  const open = await game(t, (s) => played.push(s));
+  const host = await open("host");
+  async function waitFor(client, predicate) {
+    for (;;) {
+      const state = await client.next();
+      if (predicate(state)) return state;
+    }
+  }
+  host.send({ type: "simulator", port: hub.port });
+  const waiting = await waitFor(host, (s) => s.sync?.phase === "siWaiting");
+  assert.deepEqual(waiting.sync.teams, ["Лисы", "Коты", "Совы"]);
+  async function join(name, team) {
+    const p = await open();
+    await p.join(name, "⚡", "duck");
+    p.send({ type: "team", team });
+    await waitFor(p, (s) => s.team === team);
+    return p;
+  }
+  const a = await join("A", "Лисы"),
+    b = await join("B", "Лисы"),
+    c = await join("C", "Коты");
+  a.send({ type: "buzz", round: waiting.round });
+  const probe = await open("overlay");
+  assert.deepEqual(probe.initial.buzzes, []);
+  hub.signal("TRY");
+  const { round } = await waitFor(a, (s) => s.sync.phase === "siOpen");
+  const received = hub.next();
+  a.send({ type: "buzz", round });
+  await received;
+  b.send({ type: "buzz", round });
+  c.send({ type: "buzz", round });
+  const order = await waitFor(host, (s) => s.buzzes.length === 2);
+  assert.deepEqual(
+    order.buzzes.map((x) => [x.team, x.playerName]),
+    [
+      ["Лисы", "A"],
+      ["Коты", "C"],
+    ],
+  );
+  assert.equal((await waitFor(b, (s) => s.rank > 0)).rank, 1);
+  assert.equal((await waitFor(c, (s) => s.rank > 0)).rank, 2);
+  assert.deepEqual(played, []);
+  hub.signal("ORAL_ANSWER", "Коты");
+  hub.signal("ORAL_ANSWER", "Лисы");
+  hub.signal("ORAL_ANSWER", "Лисы");
+  await waitFor(host, (s) => s.sync.phase === "siConfirmed");
+  assert.deepEqual(played, ["duck"]);
+  assert.deepEqual(hub.presses, ["Лисы"]);
+  hub.signal("CANCEL");
+  hub.signal("TRY");
+  const next = await waitFor(c, (s) => s.round > round);
+  assert.equal(next.round, round + 1);
+  const second = hub.next();
+  c.send({ type: "buzz", round: next.round });
+  await second;
+  assert.deepEqual(hub.presses, ["Лисы", "Коты"]);
+  hub.seats.get("Коты").terminate();
+  await waitFor(host, (s) => s.sync.phase === "siLost");
+  host.send({ type: "simulator", port: 0 });
+  const standalone = await waitFor(host, (s) => !s.sync);
+  assert.equal(standalone.buzzes.length, 0);
+});
+
+test("SImulator: unconfirmed press stays silent, closes and cannot leak into next race", async (t) => {
+  const hub = await require("./hub.cjs")(["A", "B"]);
+  t.after(() => hub.close());
+  const cues = [];
+  const open = await game(t, (sound) => cues.push(sound));
+  const host = await open("host"),
+    player = await open();
+  await player.join("Alex");
+  const wait = async (c, phase) => {
+    for (;;) {
+      const msg = await c.next();
+      if (msg.sync?.phase === phase) return msg;
+    }
+  };
+  host.send({ type: "simulator", port: hub.port });
+  const locked = await wait(player, "siWaiting");
+  player.send({ type: "team", team: "B" });
+  await player.next();
+  player.send({ type: "buzz", round: locked.round });
+  assert.equal((await player.next()).rank, 0);
+  hub.signal("TRY");
+  const first = await wait(player, "siOpen");
+  player.send({ type: "buzz", round: first.round });
+  const status = await wait(host, "siUnconfirmed");
+  assert.equal(status.sync.leader, "B");
+  assert.deepEqual(cues, []);
+  hub.signal("CANCEL");
+  await wait(player, "siWaiting");
+  hub.signal("ORAL_ANSWER", "B");
+  hub.signal("TRY");
+  const fresh = await wait(player, "siOpen");
+  assert.equal(fresh.rank, 0);
+  player.send({ type: "buzz", round: first.round });
+  assert.equal((await player.next()).rank, 0);
+  assert.deepEqual(hub.presses, ["B"]);
+  assert.deepEqual(cues, []);
+});

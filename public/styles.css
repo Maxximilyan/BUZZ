@@ -577,6 +577,26 @@ html:has(.overlay) {
   margin-bottom: 7px;
   color: var(--muted);
 }
+#soundPacks {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  padding: 3px;
+  border-radius: 14px;
+  background: #090a0d;
+  margin-bottom: 8px;
+}
+#soundPacks button {
+  min-height: 42px;
+  font-size: clamp(12px, 3.65vw, 14px);
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 0 4px;
+}
+#soundPacks button[aria-pressed="true"] {
+  background: #303239;
+  color: white;
+}
 #emojis,
 #sounds {
   display: grid;
@@ -619,11 +639,16 @@ fieldset span {
   color: white;
 }
 #sounds span {
-  font-size: clamp(13px, 3.8vw, 15px);
+  font-size: clamp(13px, 3.65vw, 15px);
+  line-height: 1.12;
+  text-align: center;
+  padding: 0 4px;
+  overflow-wrap: anywhere;
   font-weight: 600;
   gap: 6px;
 }
 #sounds span::before {
+  flex-shrink: 0;
   content: "";
   border: 5px solid transparent;
   border-left: 8px solid currentColor;
@@ -677,24 +702,11 @@ fieldset input:active + span {
     gap: 3px;
   }
 }
-@media (max-height: 690px) {
-  #joinForm {
-    gap: 14px;
-    margin-top: 14px;
-  }
-  fieldset span {
-    height: 44px;
-  }
+@media (max-height: 900px) {
   #nameInput,
   #enter {
     min-height: 50px;
   }
-  .player main:has(#joinView:not([hidden])) {
-    padding: 12px 0;
-  }
-}
-
-@media (max-height: 740px) {
   #joinForm {
     gap: 12px;
     margin-top: 12px;
@@ -717,6 +729,43 @@ fieldset input:active + span {
   }
 }
 
+@media (max-height: 765px) {
+  #joinView h1,
+  #joinForm legend[data-t="sound"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #joinForm {
+    margin-top: 0;
+    gap: 10px;
+  }
+  #joinForm legend {
+    margin-bottom: 4px;
+  }
+  #joinForm > label {
+    margin-bottom: -6px;
+  }
+  #nameInput,
+  #enter {
+    min-height: 46px;
+  }
+  #sounds,
+  #emojis {
+    row-gap: 4px;
+  }
+  #soundPacks {
+    margin-bottom: 5px;
+  }
+  #listenHint {
+    margin: 0 0 -7px;
+  }
+  .player main:has(#joinView:not([hidden])) {
+    padding: 6px 0;
+  }
+}
 #updates {
   padding: 18px 0;
   border-block: 1px solid var(--line);

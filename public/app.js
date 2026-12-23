@@ -75,6 +75,23 @@ const words = {
   honk: ["Би-бип", "Beep beep"],
   whistle: ["Свист", "Whistle"],
   tada: ["Та-дам", "Ta-da"],
+  classic: ["Классика", "Classic"],
+  orchestra: ["Мульт-оркестр", "Cartoon Orchestra"],
+  "orch-boom": ["Вот это поворот", "Plot twist"],
+  "orch-trombone": ["Уа-уа-уа-а", "Wah-wah"],
+  "orch-rimshot": ["Ба-дум-тсс", "Ba-dum-tss"],
+  "orch-bonk": ["Бонк!", "Bonk!"],
+  "orch-tiptoe": ["Крадусь…", "Tiptoe"],
+  "orch-meep": ["Мип-мип!", "Meep-meep"],
+  "orch-piano": ["Рояль с неба", "Piano drop"],
+  "orch-cash": ["Кэш!", "Ka-ching!"],
+  "orch-ohyeah": ["Оу, йе-е!", "Oh yeah!"],
+  "orch-villain": ["Му-ха-ха", "Evil laugh"],
+  "orch-scratch": ["Стоп, что?", "Wait, what?"],
+  "orch-klaxon": ["Дорогу!", "Make way!"],
+  "orch-pie": ["Торт в лицо", "Pie smash"],
+  "orch-curtain": ["Занавес!", "Curtain!"],
+  "orch-drama": ["Там-там-тааам!", "Dun-dun-dun!"],
   enter: ["Войти в игру", "Join game"],
   ready: ["Знаете ответ? Нажмите кнопку", "Know the answer? Tap the button"],
   pending: ["Отправляем…", "Sending…"],
@@ -259,6 +276,18 @@ function element(tag, text, cls = "") {
   el.className = cls;
   return el;
 }
+function soundPack(id) {
+  return id.startsWith("orch-") ? "orchestra" : "classic";
+}
+function showPack(pack) {
+  const packs = $("soundPacks");
+  packs.hidden = false;
+  for (const button of packs.children)
+    button.setAttribute("aria-pressed", String(button.dataset.pack === pack));
+  // Browsing another pack never changes the selected radio or starts audio.
+  for (const label of $("sounds").children)
+    label.hidden = soundPack(label.firstElementChild.value) !== pack;
+}
 function profileChoices({ emojis, sounds }) {
   if ($("emojis").childElementCount) return;
   for (const [field, values] of [
@@ -283,6 +312,11 @@ function profileChoices({ emojis, sounds }) {
       }
       label.append(radio, text);
       group.append(label);
+    }
+    if (field === "sound") {
+      for (const button of $("soundPacks").children)
+        button.onclick = () => showPack(button.dataset.pack);
+      showPack(soundPack(selected));
     }
   }
 }

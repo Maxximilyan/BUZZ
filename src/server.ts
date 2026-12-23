@@ -36,6 +36,21 @@ const sounds = [
   "honk",
   "whistle",
   "tada",
+  "orch-boom",
+  "orch-trombone",
+  "orch-rimshot",
+  "orch-bonk",
+  "orch-tiptoe",
+  "orch-meep",
+  "orch-piano",
+  "orch-cash",
+  "orch-ohyeah",
+  "orch-villain",
+  "orch-scratch",
+  "orch-klaxon",
+  "orch-pie",
+  "orch-curtain",
+  "orch-drama",
 ];
 type Player = {
   emoji: string;

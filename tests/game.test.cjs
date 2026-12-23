@@ -131,7 +131,11 @@ test("only the first valid buzz triggers the selected cue and reconnect stays si
 test("each sound choice has a distinct playable PCM clip", async (t) => {
   const open = await game(t);
   const { choices } = (await open()).initial;
-  assert.equal(choices.sounds.length, 12);
+  assert.equal(choices.sounds.length, 27);
+  assert.equal(
+    choices.sounds.filter((id) => id.startsWith("orch-")).length,
+    15,
+  );
   const clips = new Set();
   for (const id of choices.sounds) {
     const wav = require("node:fs").readFileSync(
@@ -141,8 +145,13 @@ test("each sound choice has a distinct playable PCM clip", async (t) => {
     assert.equal(wav.toString("ascii", 8, 12), "WAVE");
     assert.equal(wav.readUInt16LE(20), 1);
     assert.equal(wav.readUInt16LE(34), 16);
-    assert.equal(wav.readUInt32LE(24), 44100);
-    assert.ok(wav.length < 2 * 44100 * 2 + 44);
+    const stereo = id.startsWith("orch-");
+    const channels = stereo ? 2 : 1,
+      rate = stereo ? 48000 : 44100;
+    assert.equal(wav.readUInt16LE(22), channels);
+    assert.equal(wav.readUInt32LE(24), rate);
+    assert.equal(wav.readUInt32LE(28), rate * channels * 2);
+    assert.ok(wav.length < 2 * rate * channels * 2 + 44);
     assert.equal(wav.readUInt32LE(40), wav.length - 44);
     assert.ok(wav.subarray(44).some((x) => x !== 0));
     clips.add(wav.toString("base64"));
@@ -234,4 +243,26 @@ test("two tabs share a rank and only the last disconnect marks the player offlin
   const c = await open("player", token);
   assert.equal(c.initial.rank, 1);
   assert.equal((await host.next()).players[0].connected, true);
+});
+
+test("each orchestral sound survives joining and plays once on first place", async (t) => {
+  const cues = [];
+  const open = await game(t, (id) => cues.push(id));
+  const host = await open("host");
+  const sounds = (await open()).initial.choices.sounds.filter((id) =>
+    id.startsWith("orch-"),
+  );
+  assert.equal(sounds.length, 15);
+  for (const [i, sound] of sounds.entries()) {
+    const p = await open(),
+      round = i + 1;
+    await p.join("Player " + i, "🚀", sound);
+    p.send({ type: "buzz", round });
+    assert.equal((await p.next()).sound, sound);
+    p.send({ type: "buzz", round });
+    assert.equal((await p.next()).rank, 1);
+    host.send({ type: "reset", round });
+    assert.equal((await p.next()).round, round + 1);
+  }
+  assert.deepEqual(cues, sounds);
 });

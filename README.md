@@ -6,7 +6,7 @@ The host runs the app on a Windows PC. Players connect from phones on the same L
 
 ## Features
 
-- 12 [first-place sounds](SOUNDS.md) with local previews and offline playback.
+- 27 [first-place sounds](SOUNDS.md) across Classic (12) and Cartoon Orchestra (15), with local previews and offline playback.
 
 - Host screen with QR code and player list.
 - Mobile-first player screen.
@@ -66,7 +66,7 @@ release/
 Expected file name:
 
 ```text
-BUZZ-0.6.2-x64.exe
+BUZZ-0.7.0-x64.exe
 ```
 
 On launch, BUZZ creates a Windows desktop shortcut pointing to the portable file. Keep the file in a permanent folder. After moving or updating it, run the new file once to refresh the shortcut. Existing unrelated shortcuts are left alone.

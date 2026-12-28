@@ -50,6 +50,20 @@ Important: Windows Firewall may ask for network permission. Allow access for **P
 
 The host PC may be connected by Ethernet while phones use Wi-Fi. This is fine if both are on the same LAN. If VPN is enabled, the QR code may use the wrong IP; disable VPN or make sure the link uses a local address like `192.168.x.x`.
 
+On a phone, **Full screen** turns the whole game view into a buzzer. The browser may keep its own controls visible. Tap **Minimize** or press Escape to return to the round button. The selection stays in effect between rounds and during reconnection. Reloading the page starts in the standard view.
+
+To reset one profile, choose **Remove** next to the player on the host and confirm their nickname, emoji and sound. The player can immediately rejoin on the same page. Disconnected players get the reset when they reconnect to the same running host. Previously recorded buzzes stay on the board until the next round.
+
+## Troubleshooting QR entry
+
+On the host, open Settings → Join diagnostics. Leave it open while one person reloads the exact HTTP link shown by BUZZ. Counters include retries since launch and reset when the app closes.
+
+- If page requests stay flat, the server didn't receive a player page request. Check the address, whether phones can reach the host over the local network, and whether the browser opened the link using HTTP.
+- If only page requests increase, the browser hasn't completed the WebSocket hello. Try the same link directly in Safari or Chrome.
+- If connections increase, check whether the player can enter a nickname and join. A saved player session counts as a resume.
+
+Concurrent retries and browser link previews can affect the numbers. The counters are anonymous totals, not individual device logs.
+
 ## Build Windows Launcher
 
 ```bash
@@ -66,7 +80,7 @@ release/
 Expected file name:
 
 ```text
-BUZZ-0.7.0-x64.exe
+BUZZ-0.7.3-x64.exe
 ```
 
 On launch, BUZZ creates a Windows desktop shortcut pointing to the portable file. Keep the file in a permanent folder. After moving or updating it, run the new file once to refresh the shortcut. Existing unrelated shortcuts are left alone.

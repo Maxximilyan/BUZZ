@@ -266,3 +266,137 @@ test("each orchestral sound survives joining and plays once on first place", asy
   }
   assert.deepEqual(cues, sounds);
 });
+
+test("QR entry is self contained, compressed and permitted by its content policy", async (t) => {
+  const port = 32000 + Math.floor(Math.random() * 20000);
+  const server = await startBuzzServer({
+    port,
+    resetHotkey: "F9",
+    onResetHotkeyChange: () => false,
+  });
+  t.after(() => server.close());
+  const base = new URL(server.hostUrl).origin;
+  const stats = async () => (await fetch(base + "/api/entry-stats")).json();
+  assert.deepEqual(await stats(), { requests: 0, connections: 0, joins: 0 });
+  const page = await fetch(base + "/player", {
+    headers: { "accept-encoding": "gzip" },
+  });
+  assert.equal(page.status, 200);
+  assert.equal(page.headers.get("content-encoding"), "gzip");
+  const html = await page.text();
+  const policy = page.headers.get("content-security-policy");
+  assert.doesNotMatch(policy, /unsafe-inline/);
+  assert.doesNotMatch(html, /<link[^>]*stylesheet|<script[^>]+src=/i);
+  for (const tag of ["style", "script"]) {
+    const body = html.match(
+      new RegExp("<" + tag + ">([^]*?)</" + tag + ">"),
+    )[1];
+    assert.ok(body.length > 1000);
+    const digest = require("node:crypto")
+      .createHash("sha256")
+      .update(body)
+      .digest("base64");
+    assert.ok(policy.includes(tag + "-src 'sha256-" + digest + "'"));
+  }
+  const plain = await fetch(base + "/player.html", {
+    headers: { "accept-encoding": "gzip;q=0, identity" },
+  });
+  assert.equal(plain.headers.get("content-encoding"), null);
+  assert.equal(await plain.text(), html);
+  assert.ok(
+    Number(page.headers.get("content-length")) < Buffer.byteLength(html),
+  );
+  assert.equal(
+    (
+      await fetch(
+        new URL("/api/entry-stats", base.replace("127.0.0.1", "localhost")),
+      )
+    ).status,
+    403,
+  );
+  const socket = new WebSocket("ws://127.0.0.1:" + port + "/ws", {
+    origin: base,
+  });
+  await once(socket, "open");
+  socket.send(JSON.stringify({ type: "hello", role: "player" }));
+  await once(socket, "message");
+  assert.deepEqual(await stats(), { requests: 2, connections: 1, joins: 0 });
+  socket.send(JSON.stringify({ type: "join", name: "Player" }));
+  await once(socket, "message");
+  assert.deepEqual(await stats(), { requests: 2, connections: 1, joins: 1 });
+  socket.close();
+});
+
+test("only the host removes the intended profile across tabs without changing existing places", async (t) => {
+  const cues = [],
+    open = await game(t, (sound) => cues.push(sound));
+  const a = await open(),
+    b = await open();
+  const token = await a.join("Алекс", "🐼", "orch-boom");
+  const other = await b.join("Алекс", "🔥", "cat");
+  const tab = await open("player", token);
+  a.send({ type: "buzz", round: 1 });
+  await a.next();
+  await tab.next();
+  b.send({ type: "buzz", round: 1 });
+  await b.next();
+  const host = await open("host", undefined, true),
+    overlay = await open("overlay");
+  const [first, second] = host.initial.players;
+  assert.ok(first.id && first.id !== second.id);
+  assert.ok(!JSON.stringify(host.initial).includes(token));
+  assert.ok(!JSON.stringify(overlay.initial).includes(first.id));
+  const remove = { type: "removePlayer", playerId: first.id };
+  for (const viewer of [b, overlay]) {
+    viewer.send(remove);
+    viewer.send({ type: "ping" });
+    await viewer.next("pong");
+  }
+  assert.equal((await open("host")).initial.players.length, 2);
+  host.send(remove);
+  for (const session of [a, tab]) {
+    const reset = await session.next();
+    assert.equal(reset.removed, true);
+    assert.equal(reset.name, undefined);
+    assert.equal(reset.rank, undefined);
+    assert.equal(reset.choices.sounds.length, 27);
+  }
+  const updated = await host.next();
+  assert.deepEqual(updated.players, [second]);
+  assert.deepEqual(updated.buzzes, host.initial.buzzes);
+  assert.equal((await open("player", other)).initial.rank, 2);
+  const stale = await open("player", token);
+  assert.equal(stale.initial.removed, true);
+  assert.equal(stale.initial.name, undefined);
+  const fresh = await a.join("Саша", "👑", "tada");
+  assert.notEqual(fresh, token);
+  const restored = await host.next();
+  assert.equal(restored.players[1].name, "Саша");
+  assert.notEqual(restored.players[1].id, first.id);
+  host.send(remove);
+  assert.deepEqual((await host.next()).players, restored.players);
+  host.send({ type: "reset", round: 1 });
+  assert.equal((await a.next()).round, 2);
+  a.send({ type: "buzz", round: 2 });
+  assert.equal((await a.next()).rank, 1);
+  assert.deepEqual(cues, ["orch-boom", "tada"]);
+});
+test("removing an offline player resets their next resume but preserves unrelated preferences", async (t) => {
+  const open = await game(t),
+    a = await open();
+  const token = await a.join("Offline");
+  a.socket.close();
+  await once(a.socket, "close");
+  const host = await open("host");
+  const id = host.initial.players[0].id;
+  host.send({ type: "removePlayer", playerId: id });
+  let msg;
+  do {
+    msg = await host.next();
+  } while (msg.players.length);
+  assert.equal((await open("player", token)).initial.removed, true);
+  assert.equal(
+    (await open("player", "old-game-token")).initial.removed,
+    undefined,
+  );
+});

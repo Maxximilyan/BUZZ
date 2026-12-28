@@ -44,6 +44,25 @@ const words = {
     "Выберите поле и нажмите сочетание клавиш для нового раунда. Оно работает и в других окнах.",
     "Select the field and press a shortcut for the next round. It works even outside BUZZ.",
   ],
+  remove: ["Убрать", "Remove"],
+  cancel: ["Отмена", "Cancel"],
+  removeTitle: ["Убрать игрока?", "Remove player?"],
+  removeHelp: [
+    "На телефоне откроется вход с чистым профилем. Уже принятые нажатия останутся до конца раунда.",
+    "The player can rejoin with a new profile. Recorded buzzes will stay until the end of the round.",
+  ],
+  profileReset: [
+    "Ведущий сбросил ваш профиль. Выберите ник, эмодзи и звук заново.",
+    "The host reset your profile. Choose a nickname, emoji and sound to rejoin.",
+  ],
+  diagnostics: ["Диагностика входа", "Join diagnostics"],
+  pageRequests: ["Запросы страницы", "Page requests"],
+  gameConnections: ["Подключения к игре", "Game connections"],
+  playerJoins: ["Входы и возвраты игроков", "Joins and resumes"],
+  diagnosticHelp: [
+    "Счётчики с момента запуска, включая повторы. Попросите одного игрока открыть ссылку заново. Если первое число не выросло, запрос страницы не дошёл до BUZZ. Если выросло только первое, браузер не установил игровое соединение.",
+    "Counts since startup include retries. Ask one player to reopen the link. If the first count stays the same, BUZZ received no page request. If only the first count rises, the browser did not complete the game connection.",
+  ],
   help: [
     "Телефоны не подключаются? Проверьте общую сеть Wi-Fi, VPN и доступ BUZZ к частным сетям в брандмауэре Windows.",
     "Can't connect? Check Wi-Fi, VPN and private network permissions in Windows Firewall.",
@@ -93,9 +112,13 @@ const words = {
   "orch-curtain": ["Финал", "Finale"],
   "orch-drama": ["Драма", "Drama"],
   enter: ["Войти в игру", "Join game"],
+  expand: ["На весь экран", "Full screen"],
+  collapse: ["Свернуть", "Minimize"],
+  tapAnywhere: ["Нажмите в любом месте", "Tap anywhere"],
   ready: ["Знаете ответ? Нажмите кнопку", "Know the answer? Tap the button"],
   pending: ["Отправляем…", "Sending…"],
-  accepted: ["Принято · Место ", "Accepted · Place "],
+  accepted: ["Принято", "Accepted"],
+  place: [" · Место ", " · Place "],
   online: ["В сети", "Online"],
   offline: ["Нет связи", "Offline"],
   connecting: ["Подключение…", "Connecting…"],
@@ -165,6 +188,29 @@ function store(key, value) {
   try {
     localStorage.setItem(key, value);
   } catch {}
+}
+function resetProfile() {
+  attempt++;
+  activeCue?.pause();
+  // A different tab may already have joined with a new profile.
+  const current = read("buzzToken");
+  if (!current || current === token) {
+    for (const key of [
+      "buzzToken",
+      "buzzPlayerName",
+      "buzz-emoji",
+      "buzz-sound",
+    ]) {
+      try {
+        localStorage.removeItem(key);
+      } catch {}
+    }
+  }
+  token = null;
+  $("nameInput").value = "";
+  $("emojis").replaceChildren();
+  $("sounds").replaceChildren();
+  $("profileReset").hidden = false;
 }
 let en = read("buzzLanguage") === "en";
 const t = (k) => words[k][Number(en)];
@@ -239,6 +285,7 @@ function connect() {
       state = msg;
       connected = true;
       pending = false;
+      if (role === "player" && state.removed) resetProfile();
       if (role === "player" && !state.name && token) {
         token = null;
         store("buzzToken", "");
@@ -295,7 +342,7 @@ function profileChoices({ emojis, sounds }) {
     ["sound", sounds],
   ]) {
     const group = $(field + "s");
-    const saved = read("buzz-" + field);
+    const saved = state.removed ? null : read("buzz-" + field);
     const selected = values.includes(saved) ? saved : values[0];
     for (const value of values) {
       const label = element("label", "");
@@ -350,6 +397,25 @@ function renderQueue(from = 0) {
     $("empty").hidden = !!state.buzzes.length;
   }
 }
+let expanded = false;
+function setExpanded(next) {
+  expanded = next;
+  document.documentElement.classList.toggle("expanded", next);
+  $("screenToggle").setAttribute("aria-pressed", String(next));
+  // The full-size layout also works when the browser refuses native fullscreen.
+  if (next) {
+    if (
+      document.fullscreenEnabled &&
+      document.documentElement.requestFullscreen
+    ) {
+      document.documentElement
+        .requestFullscreen({ navigationUI: "hide" })
+        .catch(() => {});
+    }
+  } else if (document.fullscreenElement === document.documentElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
 function render() {
   if ($("connection")) {
     $("connection").textContent = t(connected ? "online" : "connecting");
@@ -359,6 +425,10 @@ function render() {
   if (role === "player") {
     if (state?.choices) profileChoices(state.choices);
     const joined = !!state?.name;
+    if (!joined && expanded) setExpanded(false);
+    document.body.classList.toggle("inGame", joined);
+    $("screenLabel").textContent = t(expanded ? "collapse" : "expand");
+    if (joined) $("profileReset").hidden = true;
     if ($("previewAudio").paused) previewLabel();
     $("joinView").hidden = joined;
     $("buzzView").hidden = !joined;
@@ -368,11 +438,25 @@ function render() {
       !connected || pending || !!state?.rank || !joined;
     $("buzzButton").classList.toggle("sending", joined && pending);
     $("buzzButton").classList.toggle("done", !!state?.rank);
-    $("buzzStatus").textContent = !connected
-      ? t("connecting")
-      : state?.rank
-        ? t("accepted") + state.rank
-        : t(pending ? "pending" : "ready");
+    $("buzzView").classList.toggle("disconnected", !connected);
+    $("place").textContent = state?.rank ? (en ? "#" : "№ ") + state.rank : "";
+    const status = $("buzzStatus");
+    if (connected && state?.rank) {
+      status.replaceChildren(
+        t("accepted"),
+        element("span", t("place") + state.rank, "statusPlace"),
+      );
+    } else {
+      status.textContent = t(
+        !connected
+          ? "connecting"
+          : pending
+            ? "pending"
+            : expanded
+              ? "tapAnywhere"
+              : "ready",
+      );
+    }
     return;
   }
   if (role === "host") $("resetButton").disabled = !connected || pending;
@@ -390,9 +474,28 @@ function render() {
     " / " +
     state.players.length;
   $("noPlayers").hidden = !!state.players.length;
+  const dialog = $("removeDialog");
+  if (
+    dialog.open &&
+    !state.players.some((p) => p.id === dialog.dataset.playerId)
+  )
+    dialog.close();
+  $("removeConfirm").disabled = !connected;
   $("playerList").replaceChildren(
     ...state.players.map((p) => {
       const li = element("li", "");
+      const remove = element("button", t("remove"), "removePlayer");
+      remove.disabled = !connected;
+      remove.setAttribute(
+        "aria-label",
+        t("remove") + " " + p.emoji + " " + p.name,
+      );
+      remove.onclick = () => {
+        dialog.dataset.playerId = p.id;
+        $("removeIdentity").textContent =
+          p.emoji + " " + p.name + " · " + t(p.sound);
+        dialog.showModal();
+      };
       li.append(
         element("strong", p.emoji + " " + p.name),
         element(
@@ -400,6 +503,7 @@ function render() {
           t(p.connected ? "online" : "offline"),
           p.connected ? "on" : "",
         ),
+        remove,
       );
       return li;
     }),
@@ -432,6 +536,26 @@ if (role === "player") {
     activeCue?.pause();
     action({ type: "join", name, emoji, sound });
   };
+  $("screenToggle").onclick = () => {
+    setExpanded(!expanded);
+    render();
+  };
+  function restoreButton() {
+    if (!expanded) return;
+    setExpanded(false);
+    render();
+  }
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) restoreButton();
+    else if (
+      !expanded &&
+      document.fullscreenElement === document.documentElement
+    )
+      document.exitFullscreen().catch(() => {});
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") restoreButton();
+  });
   const buzz = $("buzzButton");
   buzz.onpointerdown = (e) => {
     if (e.isPrimary && e.button === 0 && !buzz.disabled)
@@ -443,6 +567,16 @@ if (role === "player") {
   };
 }
 if (role === "host") {
+  const dialog = $("removeDialog");
+  $("removeCancel").onclick = () => dialog.close();
+  $("removeConfirm").onclick = () => {
+    if (!connected) return;
+    if (!send({ type: "removePlayer", playerId: dialog.dataset.playerId })) {
+      disconnect();
+      return;
+    }
+    dialog.close();
+  };
   window.buzzDesktop?.onWinner(playCue);
   $("showTiming").checked = read("buzzShowTiming") !== "false";
   $("showTiming").onchange = (e) => {
@@ -477,6 +611,26 @@ if (role === "host") {
       }, 500);
     };
   }
+  const stats = $("entryStats");
+  let statsTimer;
+  async function refreshStats() {
+    clearTimeout(statsTimer);
+    if (!stats.open || !$("prefs").open) return;
+    let counts;
+    try {
+      const response = await fetch("/api/entry-stats");
+      if (response.ok) counts = await response.json();
+    } catch {}
+    for (const key of ["requests", "connections", "joins"])
+      $(key).textContent = counts?.[key] ?? "—";
+    if (stats.open && $("prefs").open)
+      statsTimer = setTimeout(refreshStats, 1500);
+  }
+  stats.ontoggle = refreshStats;
+  $("prefs").onclose = () => {
+    stats.open = false;
+    clearTimeout(statsTimer);
+  };
   $("settings").onclick = () => $("prefs").showModal();
   $("expand").onclick = () => $("zoom").showModal();
   document

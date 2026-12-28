@@ -86,6 +86,24 @@
         </aside>
       </div>
     </main>
+    <dialog
+      id="removeDialog"
+      aria-labelledby="removeTitle"
+      aria-describedby="removeHelp"
+    >
+      <h2 id="removeTitle" data-t="removeTitle"></h2>
+      <p id="removeIdentity"></p>
+      <p id="removeHelp" data-t="removeHelp"></p>
+      <div class="row">
+        <button
+          type="button"
+          id="removeCancel"
+          autofocus
+          data-t="cancel"
+        ></button>
+        <button type="button" id="removeConfirm" data-t="remove"></button>
+      </div>
+    </dialog>
     <dialog id="prefs">
       <button class="close" aria-label="Закрыть / Close">×</button>
       <h2 data-t="settings"></h2>
@@ -110,6 +128,18 @@
           data-t="install"
         ></button>
       </section>
+      <details id="entryStats">
+        <summary data-t="diagnostics"></summary>
+        <dl>
+          <dt data-t="pageRequests"></dt>
+          <dd id="requests">—</dd>
+          <dt data-t="gameConnections"></dt>
+          <dd id="connections">—</dd>
+          <dt data-t="playerJoins"></dt>
+          <dd id="joins">—</dd>
+        </dl>
+        <p data-t="diagnosticHelp"></p>
+      </details>
       <p data-t="help"></p>
     </dialog>
     <dialog id="zoom">

@@ -22,6 +22,7 @@
     <main>
       <section id="joinView">
         <h1 data-t="join"></h1>
+        <p id="profileReset" role="status" data-t="profileReset" hidden></p>
         <form id="joinForm">
           <label for="nameInput" data-t="name"></label
           ><input
@@ -64,7 +65,7 @@
         </form>
       </section>
       <section id="buzzView" hidden>
-        <div>
+        <div class="playerInfo">
           <p id="playerName"></p>
           <button
             id="replay"
@@ -74,14 +75,41 @@
           ></button>
           <h1><span data-t="round"></span> <b id="round"></b></h1>
         </div>
-        <button id="buzzButton" disabled>
+        <button
+          id="buzzButton"
+          type="button"
+          aria-label="BUZZ"
+          aria-describedby="buzzStatus"
+          disabled
+        >
           <span class="brand"
             ><svg viewBox="0 0 32 32" aria-hidden="true">
               <path d="M14 1h15L18 13h10L5 32l7-15H3Z" /></svg
             >BUZZ</span
           >
+          <span id="place" aria-hidden="true"></span>
         </button>
-        <p id="buzzStatus" role="status"></p>
+        <div class="buzzActions">
+          <p id="buzzStatus" role="status"></p>
+          <button
+            id="screenToggle"
+            type="button"
+            aria-controls="buzzView"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                class="expandIcon"
+                d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"
+              />
+              <path
+                class="collapseIcon"
+                d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"
+              />
+            </svg>
+            <span id="screenLabel"></span>
+          </button>
+        </div>
       </section>
     </main>
     <audio id="previewAudio" preload="auto" playsinline></audio>

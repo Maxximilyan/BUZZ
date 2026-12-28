@@ -1,4 +1,5 @@
-import { randomUUID } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { createHash, randomUUID } from "node:crypto";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -53,6 +54,7 @@ const sounds = [
   "orch-drama",
 ];
 type Player = {
+  id: string;
   emoji: string;
   sound: string;
   name: string;
@@ -72,6 +74,7 @@ type ClientMessage = {
   role?: ClientRole;
   incremental?: boolean;
   token?: string;
+  playerId?: string;
   round?: number;
   name?: string;
   emoji?: string;
@@ -88,6 +91,40 @@ const contentTypes: Record<string, string> = {
 };
 
 const publicDir = resolvePublicDir();
+const basePolicy =
+  "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'";
+
+// An incomplete stylesheet request can prevent even the connection status
+// from painting. Keep the QR entry point independent of follow-up HTTP reads.
+async function preparePlayerPage() {
+  const [template, css, js] = await Promise.all(
+    ["player.html", "styles.css", "app.js"].map(async (name) =>
+      // HTML parsers normalize Windows newlines before evaluating CSP hashes.
+      (await fs.promises.readFile(path.join(publicDir, name), "utf8")).replace(
+        /\r\n?/g,
+        "\n",
+      ),
+    ),
+  );
+  const hash = (source: string) =>
+    "'sha256-" + createHash("sha256").update(source).digest("base64") + "'";
+  const html = template
+    .replace(
+      '<link rel="stylesheet" href="/styles.css" />',
+      () => "<style>" + css + "</style>",
+    )
+    .replace(
+      '<script src="/app.js"></script>',
+      () => "<script>" + js + "</script>",
+    );
+  const plain = Buffer.from(html);
+  return {
+    plain,
+    gzip: gzipSync(plain),
+    policy:
+      basePolicy + "; style-src " + hash(css) + "; script-src " + hash(js),
+  };
+}
 
 export type BuzzServer = {
   port: number;
@@ -114,6 +151,9 @@ export async function startBuzzServer(
   let resetHotkey = options.resetHotkey;
   let round = 1;
   const players = new Map<string, Player>();
+  // A sleeping phone may miss the removal. Forget its saved profile on resume
+  // without discarding preferences on an ordinary server restart.
+  const removedTokens = new Set<string>();
   const buzzes: {
     emoji: string;
     playerName: string;
@@ -138,6 +178,9 @@ export async function startBuzzServer(
     width: 640,
   });
 
+  const playerPage = await preparePlayerPage();
+  // Count events, not devices. No addresses, nicknames or tokens are recorded.
+  const entryStats = { requests: 0, connections: 0, joins: 0 };
   const server = http.createServer((request, response) => {
     if (!request.url) {
       response.writeHead(400);
@@ -145,10 +188,7 @@ export async function startBuzzServer(
       return;
     }
 
-    response.setHeader(
-      "Content-Security-Policy",
-      "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'",
-    );
+    response.setHeader("Content-Security-Policy", basePolicy);
     let requestUrl: URL;
     try {
       requestUrl = new URL(request.url, hostUrl);
@@ -163,15 +203,51 @@ export async function startBuzzServer(
     const local = isLocal(request);
     if (
       !local &&
-      ["/host", "/host.html", "/api/info", "/api/settings/hotkey"].includes(
-        requestUrl.pathname,
-      )
+      [
+        "/host",
+        "/host.html",
+        "/api/entry-stats",
+        "/api/info",
+        "/api/settings/hotkey",
+      ].includes(requestUrl.pathname)
     ) {
       response.writeHead(403).end();
       return;
     }
     if (!local && requestUrl.pathname === "/") requestUrl.pathname = "/player";
 
+    if (requestUrl.pathname === "/api/entry-stats") {
+      sendJson(response, entryStats);
+      return;
+    }
+    if (
+      requestUrl.pathname === "/player" ||
+      requestUrl.pathname === "/player.html"
+    ) {
+      if (request.method === "GET") entryStats.requests++;
+      const gzip = (request.headers["accept-encoding"] ?? "")
+        .split(",")
+        .some((item) => {
+          const [coding, quality] = item
+            .trim()
+            .toLowerCase()
+            .split(/\s*;\s*q=/);
+          return (
+            coding === "gzip" && (quality === undefined || Number(quality) > 0)
+          );
+        });
+      const page = gzip ? playerPage.gzip : playerPage.plain;
+      if (gzip) response.setHeader("Content-Encoding", "gzip");
+      response.writeHead(200, {
+        "Content-Security-Policy": playerPage.policy,
+        "Content-Type": contentTypes[".html"],
+        "Cache-Control": "no-store",
+        "Content-Length": page.length,
+        Vary: "Accept-Encoding",
+      });
+      response.end(request.method === "HEAD" ? undefined : page);
+      return;
+    }
     if (requestUrl.pathname === "/api/info") {
       sendJson(response, {
         lanIp,
@@ -320,8 +396,10 @@ export async function startBuzzServer(
         else if (msg.role === "overlay") client.role = "overlay";
         else {
           client.role = "player";
+          entryStats.connections++;
           if (msg.token) client.player = players.get(msg.token);
           if (client.player) {
+            entryStats.joins++;
             if (!client.player.sessions.size) scheduleStandings(true);
             client.player.sessions.add(client);
           }
@@ -329,6 +407,28 @@ export async function startBuzzServer(
         if (client.role !== "player") {
           displays.add(client);
           client.incremental = msg.incremental === true;
+        }
+        snapshot(
+          client,
+          client.role === "player" &&
+            !!msg.token &&
+            removedTokens.has(msg.token),
+        );
+        return;
+      }
+      if (client.role === "host" && msg.type === "removePlayer") {
+        for (const [token, player] of players) {
+          if (player.id !== msg.playerId) continue;
+          players.delete(token);
+          removedTokens.add(token);
+          // Return every tab to the join form. Already recorded places stand.
+          for (const session of player.sessions) {
+            session.player = undefined;
+            snapshot(session, true);
+          }
+          player.sessions.clear();
+          scheduleStandings(true);
+          return;
         }
         snapshot(client);
         return;
@@ -350,6 +450,7 @@ export async function startBuzzServer(
       ) {
         const token = randomUUID();
         client.player = {
+          id: randomUUID(),
           name: msg.name.trim().slice(0, 32),
           emoji:
             msg.emoji && emojis.includes(msg.emoji) ? msg.emoji : emojis[0],
@@ -359,6 +460,7 @@ export async function startBuzzServer(
           sessions: new Set([client]),
         };
         players.set(token, client.player);
+        entryStats.joins++;
         sendTo(client, { type: "joined", token });
         snapshot(client);
         scheduleStandings(true);
@@ -382,11 +484,12 @@ export async function startBuzzServer(
       }
     });
   });
-  function snapshot(c: Client) {
+  function snapshot(c: Client, removed = false) {
     if (c.role === "player")
       sendTo(c, {
         type: "state",
         round,
+        removed: removed || undefined,
         name: c.player?.name,
         emoji: c.player?.emoji,
         sound: c.player?.sound,
@@ -400,7 +503,8 @@ export async function startBuzzServer(
         round,
         players: Array.from(
           players.values(),
-          ({ name, emoji, sound, rank, sessions }) => ({
+          ({ id, name, emoji, sound, rank, sessions }) => ({
+            id,
             name,
             emoji,
             sound,
@@ -493,7 +597,6 @@ function resolvePublicPath(route: string): string | null {
   const cleanRoute = route === "/" ? "/host" : route;
   const pageMap: Record<string, string> = {
     "/host": "host.html",
-    "/player": "player.html",
     "/overlay": "overlay.html",
   };
 
